@@ -22,11 +22,10 @@ const Toggle = ({ label, name, value, onChange }) => (
     type="button"
     id={`toggle-${name}`}
     onClick={() => onChange({ target: { name, value: !value, type: 'toggle' } })}
-    className={`flex items-center gap-3 p-3 rounded-lg border text-sm font-medium transition-all duration-150 cursor-pointer ${
-      value
-        ? 'bg-[#35D0BA]/10 border-[#35D0BA]/35 text-[#35D0BA]'
-        : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
-    }`}
+    className={`flex items-center gap-3 p-3 rounded-lg border text-sm font-medium transition-all duration-150 cursor-pointer ${value
+      ? 'bg-[#35D0BA]/10 border-[#35D0BA]/35 text-[#35D0BA]'
+      : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
+      }`}
   >
     <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${value ? 'bg-[#35D0BA] border-[#35D0BA]' : 'border-slate-600'}`}>
       {value && <CheckCircle2 className="w-3 h-3 text-[#0B0D0F]" />}
@@ -155,11 +154,10 @@ const RequirementsPage = () => {
                 onClick={() => s.id < step && setStep(s.id)}
                 className={`flex flex-col items-center gap-1 group ${s.id < step ? 'cursor-pointer' : 'cursor-default'}`}
               >
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-150 ${
-                  done ? 'bg-[#35D0BA] border-[#35D0BA] text-[#0B0D0F]' :
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-150 ${done ? 'bg-[#35D0BA] border-[#35D0BA] text-[#0B0D0F]' :
                   active ? 'bg-[#35D0BA]/10 border-[#35D0BA] text-[#35D0BA]' :
-                  'bg-slate-900 border-slate-800 text-slate-500'
-                }`}>
+                    'bg-slate-900 border-slate-800 text-slate-500'
+                  }`}>
                   {done ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
                 </div>
                 <span className={`text-[10px] font-medium hidden sm:block ${active ? 'text-[#35D0BA]' : done ? 'text-slate-300' : 'text-slate-500'}`}>
@@ -196,7 +194,7 @@ const RequirementsPage = () => {
                 <div>
                   <label className={lbl}>Application Type</label>
                   <select name="applicationType" value={form.applicationType} onChange={handleChange} className={sel}>
-                    {['Web App','Mobile App','API Service','Microservices','Monolith','Desktop App','Other'].map(t => <option key={t}>{t}</option>)}
+                    {['Web App', 'Mobile App', 'API Service', 'Microservices', 'Monolith', 'Desktop App', 'Other'].map(t => <option key={t}>{t}</option>)}
                   </select>
                 </div>
                 <div>
@@ -234,14 +232,14 @@ const RequirementsPage = () => {
                     <label className={lbl}>Traffic Level</label>
                     <select name="trafficLevel" value={form.trafficLevel} onChange={handleChange} className={sel}>
                       <option value="">— Auto-derive —</option>
-                      {['LOW','MEDIUM','HIGH','VERY_HIGH'].map(t => <option key={t}>{t}</option>)}
+                      {['LOW', 'MEDIUM', 'HIGH', 'VERY_HIGH'].map(t => <option key={t}>{t}</option>)}
                     </select>
                     <p className="text-xs text-slate-500 mt-1">Leave blank to auto-derive from user/request counts.</p>
                   </div>
                   <div>
                     <label className={lbl}>Geographic Scope</label>
                     <select name="geographicScope" value={form.geographicScope} onChange={handleChange} className={sel}>
-                      {['Local','National','Global'].map(s => <option key={s}>{s}</option>)}
+                      {['Local', 'National', 'Global'].map(s => <option key={s}>{s}</option>)}
                     </select>
                   </div>
                 </div>
@@ -286,10 +284,10 @@ const RequirementsPage = () => {
             <CardContent>
               <div className="space-y-4">
                 {[
-                  { name: 'performanceReq', label: 'Performance Requirement', opts: ['Standard','High Performance','Ultra Low Latency'] },
-                  { name: 'availabilityReq', label: 'Availability / Uptime SLA', opts: ['99%','99.9%','99.99%','99.999%'] },
-                  { name: 'securityReq', label: 'Security Level', opts: ['Standard','High','Critical'] },
-                  { name: 'scalabilityReq', label: 'Scalability Approach', opts: ['Fixed','Horizontal','Auto-scaling'] },
+                  { name: 'performanceReq', label: 'Performance Requirement', opts: ['Standard', 'High Performance', 'Ultra Low Latency'] },
+                  { name: 'availabilityReq', label: 'Availability / Uptime SLA', opts: ['99%', '99.9%', '99.99%', '99.999%'] },
+                  { name: 'securityReq', label: 'Security Level', opts: ['Standard', 'High', 'Critical'] },
+                  { name: 'scalabilityReq', label: 'Scalability Approach', opts: ['Fixed', 'Horizontal', 'Auto-scaling'] },
                 ].map(({ name, label, opts }) => (
                   <div key={name}>
                     <label className={lbl}>{label}</label>
@@ -316,7 +314,7 @@ const RequirementsPage = () => {
                   <label className={lbl}>Infrastructure Budget</label>
                   <select name="budget" value={form.budget} onChange={handleChange} className={sel}>
                     <option value="">— Select range —</option>
-                    {['< $5k','$5k–$25k','$25k–$100k','$100k+'].map(b => <option key={b}>{b}</option>)}
+                    {['< $5k', '$5k–$25k', '$25k–$100k', '$100k+'].map(b => <option key={b}>{b}</option>)}
                   </select>
                 </div>
                 <Input label="Team Size" name="teamSize" type="number" placeholder="e.g. 5" value={form.teamSize} onChange={handleChange} helperText="Number of engineers who will build/maintain this system." id="req-team" />
@@ -324,7 +322,7 @@ const RequirementsPage = () => {
                   <label className={lbl}>Development Timeline</label>
                   <select name="timeline" value={form.timeline} onChange={handleChange} className={sel}>
                     <option value="">— Select timeline —</option>
-                    {['< 1 month','1–3 months','3–6 months','6–12 months','12+ months'].map(t => <option key={t}>{t}</option>)}
+                    {['< 1 month', '1–3 months', '3–6 months', '6–12 months', '12+ months'].map(t => <option key={t}>{t}</option>)}
                   </select>
                 </div>
               </div>
@@ -365,13 +363,13 @@ const RequirementsPage = () => {
                   <p className="text-xs font-semibold text-slate-400 mb-3">🔧 Selected Features</p>
                   <div className="flex flex-wrap gap-2">
                     {[
-                      ['hasAuth','Auth'], ['hasPayments','Payments'], ['hasSearch','Search'],
-                      ['hasFileUploads','Files'], ['hasNotifications','Notifications'],
-                      ['hasRealtime','Realtime'], ['hasAdminPanel','Admin'], ['hasAnalytics','Analytics']
+                      ['hasAuth', 'Auth'], ['hasPayments', 'Payments'], ['hasSearch', 'Search'],
+                      ['hasFileUploads', 'Files'], ['hasNotifications', 'Notifications'],
+                      ['hasRealtime', 'Realtime'], ['hasAdminPanel', 'Admin'], ['hasAnalytics', 'Analytics']
                     ].filter(([k]) => form[k]).map(([k, label]) => (
                       <span key={k} className="text-[11px] px-2 py-0.5 rounded bg-[#35D0BA]/10 text-[#35D0BA] border border-[#35D0BA]/20">{label}</span>
                     ))}
-                    {!Object.entries(form).filter(([k]) => k.startsWith('has')).some(([,v]) => v) && (
+                    {!Object.entries(form).filter(([k]) => k.startsWith('has')).some(([, v]) => v) && (
                       <span className="text-xs text-slate-500">No features selected</span>
                     )}
                   </div>

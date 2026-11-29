@@ -51,13 +51,12 @@ const TechCard = ({ tech, isTop = false, rank = 1 }) => {
 
   return (
     <div
-      className={`rounded-xl border p-4 transition-all duration-150 ${
-        isDisqualified
-          ? 'bg-rose-500/5 border-rose-500/30 opacity-75'
-          : isTop
+      className={`rounded-xl border p-4 transition-all duration-150 ${isDisqualified
+        ? 'bg-rose-500/5 border-rose-500/30 opacity-75'
+        : isTop
           ? 'bg-[#35D0BA]/5 border-[#35D0BA]/30 shadow-sm'
           : 'bg-slate-900/50 border-slate-800'
-      }`}
+        }`}
     >
       <button
         type="button"
@@ -66,9 +65,8 @@ const TechCard = ({ tech, isTop = false, rank = 1 }) => {
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold font-mono ${
-              isTop ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : 'bg-slate-800 text-slate-400'
-            }`}>
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold font-mono ${isTop ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : 'bg-slate-800 text-slate-400'
+              }`}>
               #{tech.rank || rank}
             </span>
             <div>
@@ -93,9 +91,8 @@ const TechCard = ({ tech, isTop = false, rank = 1 }) => {
           <div className="flex items-center gap-3 ml-3 shrink-0">
             <div className="text-right">
               <p className="text-[10px] text-slate-500">Score</p>
-              <p className={`text-base font-bold font-mono ${
-                isDisqualified ? 'text-rose-400' : isTop ? 'text-[#35D0BA]' : 'text-slate-400'
-              }`}>
+              <p className={`text-base font-bold font-mono ${isDisqualified ? 'text-rose-400' : isTop ? 'text-[#35D0BA]' : 'text-slate-400'
+                }`}>
                 {typeof tech.score === 'number' ? tech.score.toFixed(1) : tech.score}
               </p>
             </div>
@@ -362,9 +359,8 @@ const RecommendationsPage = () => {
                   Tune architectural trade-off priorities. All weights are automatically normalized to 100%.
                 </CardDescription>
               </div>
-              <span className={`text-xs font-mono font-bold px-2 py-1 rounded ${
-                currentWeightTotal === 100 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'
-              }`}>
+              <span className={`text-xs font-mono font-bold px-2 py-1 rounded ${currentWeightTotal === 100 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'
+                }`}>
                 Sum: {currentWeightTotal}%
               </span>
             </div>

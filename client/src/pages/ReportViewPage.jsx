@@ -22,11 +22,10 @@ const Toast = ({ message, type = 'success', onClose }) => {
     return () => clearTimeout(t);
   }, [onClose]);
   return (
-    <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border text-sm font-medium animate-fade-in transition-all duration-300 ${
-      type === 'success'
-        ? 'bg-emerald-900/90 border-emerald-500/40 text-emerald-200 shadow-emerald-900/40'
-        : 'bg-rose-900/90 border-rose-500/40 text-rose-200 shadow-rose-900/40'
-    }`}>
+    <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border text-sm font-medium animate-fade-in transition-all duration-300 ${type === 'success'
+      ? 'bg-emerald-900/90 border-emerald-500/40 text-emerald-200 shadow-emerald-900/40'
+      : 'bg-rose-900/90 border-rose-500/40 text-rose-200 shadow-rose-900/40'
+      }`}>
       {type === 'success'
         ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
         : <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />}
@@ -48,11 +47,10 @@ const InfoGrid = ({ items }) => (
 );
 
 const FeatureBadge = ({ label, active }) => (
-  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border ${
-    active
-      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-      : 'bg-slate-800/60 text-slate-500 border-slate-700/40'
-  }`}>
+  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border ${active
+    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+    : 'bg-slate-800/60 text-slate-500 border-slate-700/40'
+    }`}>
     <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-400' : 'bg-slate-600'}`} />
     {label}
   </span>
@@ -87,11 +85,10 @@ const MethodBadge = ({ method }) => {
 };
 
 const AccessBadge = ({ access }) => (
-  <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
-    access === 'Public'
-      ? 'bg-slate-700/40 text-slate-400 border-slate-700'
-      : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-  }`}>
+  <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${access === 'Public'
+    ? 'bg-slate-700/40 text-slate-400 border-slate-700'
+    : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+    }`}>
     {access}
   </span>
 );
@@ -802,11 +799,10 @@ const ReportViewPage = () => {
                     <button
                       key={sec.id}
                       onClick={() => setActiveSection(sec.id)}
-                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all flex items-center gap-2.5 ${
-                        activeSection === sec.id
-                          ? 'bg-[#35D0BA]/15 text-[#35D0BA] border border-[#35D0BA]/30 font-semibold'
-                          : 'text-slate-500 hover:bg-slate-900 hover:text-slate-300 border border-transparent'
-                      }`}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all flex items-center gap-2.5 ${activeSection === sec.id
+                        ? 'bg-[#35D0BA]/15 text-[#35D0BA] border border-[#35D0BA]/30 font-semibold'
+                        : 'text-slate-500 hover:bg-slate-900 hover:text-slate-300 border border-transparent'
+                        }`}
                     >
                       <Icon className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{sec.title}</span>
