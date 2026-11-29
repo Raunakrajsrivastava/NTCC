@@ -6,9 +6,11 @@
  */
 
 export const generateHLD = (project) => {
-  const { projectName, applicationType, requirements, recommendations } = project;
+  const { projectName, description, applicationType, requirements, recommendations } = project;
   const norm = requirements?.normalizedRequirements || {};
   const recs = recommendations?.recommendations || {};
+  const reqs = requirements || {};
+  const resolvedDescription = (description || reqs.projectDescription || '').trim();
 
   const frontendTech = recs.Frontend?.recommended?.name || 'React';
   const backendTech = recs.Backend?.recommended?.name || 'Node.js / Express';
@@ -18,9 +20,22 @@ export const generateHLD = (project) => {
   const cloudTech = recs.Cloud?.recommended?.name || 'AWS';
   const devopsTech = recs.DevOps?.recommended?.name || 'Docker & Kubernetes';
 
+  const keyModules = [
+    'Core Business Domain Processing Engine',
+    ...(reqs.hasAuth !== false ? ['Authentication & Role-Based Access Control (RBAC) Module'] : []),
+    ...(reqs.hasPayments ? ['Payment Processing, Billing & Webhook Reconciliation Module'] : []),
+    ...(reqs.hasSearch ? ['Full-Text Search & Query Indexing Service'] : []),
+    ...(reqs.hasFileUploads ? ['Media & Document Upload Pipeline (Pre-signed URLs)'] : []),
+    ...(reqs.hasRealtime ? ['Real-Time Event Broker & WebSocket Gateway'] : []),
+    ...(reqs.hasNotifications ? ['Multi-Channel Notification & Email/Push Dispatcher'] : []),
+    ...(reqs.hasAnalytics ? ['Event Telemetry & Analytics Aggregation Pipeline'] : []),
+    'Audit Logging & Observability Collector',
+  ];
+
   return {
     overview: {
       projectName,
+      description: resolvedDescription || 'No project description provided.',
       applicationType: applicationType || 'Web App',
       architecturalPattern: norm.trafficLevel === 'VERY_HIGH' ? 'Microservices & Event-Driven' : 'Modular Monolith with Tiered Services',
       targetScale: `${norm.trafficLevel || 'LOW'} traffic level, ${norm.scalabilityRequired ? 'Auto-scaling enabled' : 'Fixed instance pool'}`,
@@ -54,12 +69,7 @@ export const generateHLD = (project) => {
     backendTier: {
       technology: backendTech,
       architecturePattern: norm.trafficLevel === 'VERY_HIGH' ? 'Decoupled Microservices' : 'Layered MVC / Service-Repository Pattern',
-      keyModules: [
-        'Authentication & Access Control Module',
-        'Core Business Domain Processing Engine',
-        'Notification & Event Dispatcher',
-        'Audit Logging & Telemetry Collector',
-      ],
+      keyModules,
       concurrencyModel: backendTech.includes('Node') ? 'Asynchronous Non-blocking Event Loop' : 'Multithreaded Worker Pool',
     },
     databaseLayer: {

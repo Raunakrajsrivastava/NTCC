@@ -1,4 +1,5 @@
 import Project from '../models/Project.js';
+import { autoDesignProject } from '../services/descriptionArchitect.js';
 import { logger } from '../utils/logger.js';
 
 // ─── POST /api/projects ────────────────────────────────────────────────────
@@ -11,19 +12,29 @@ export const createProject = async (req, res, next) => {
       throw new Error('Project name is required.');
     }
 
-    const project = await Project.create({
+    const project = new Project({
       userId: req.user.id,
       projectName,
       description,
-      applicationType,
-      budget,
-      expectedUsers,
-      expectedTraffic,
-      priority,
+      applicationType: applicationType || undefined,
+      budget: budget || '',
+      expectedUsers: expectedUsers || null,
+      expectedTraffic: expectedTraffic || '',
+      priority: priority || 'Medium',
     });
 
-    logger.info(`Project created: ${project._id} by user ${req.user.id}`);
-    res.status(201).json({ success: true, project: project.toJSON() });
+    let autoDesigned = false;
+    if (description && description.trim()) {
+      const designResult = await autoDesignProject(project, {
+        hasExplicitAppType: Boolean(applicationType),
+      });
+      autoDesigned = Boolean(designResult.designed);
+    }
+
+    await project.save();
+
+    logger.info(`Project created: ${project._id} by user ${req.user.id} | autoDesigned: ${autoDesigned}`);
+    res.status(201).json({ success: true, autoDesigned, project: project.toJSON() });
   } catch (err) {
     next(err);
   }
@@ -82,6 +93,16 @@ export const updateProject = async (req, res, next) => {
         project[field] = req.body[field];
       }
     });
+
+    if (req.body.autoRedesign && project.description && project.description.trim()) {
+      await autoDesignProject(project, {
+        isRedesign: true,
+        hasExplicitAppType: Boolean(req.body.applicationType),
+        hasExplicitBudget: Boolean(req.body.budget),
+        hasExplicitUsers: Boolean(req.body.expectedUsers),
+        hasExplicitTraffic: Boolean(req.body.expectedTraffic),
+      });
+    }
 
     await project.save();
     logger.info(`Project updated: ${project._id}`);

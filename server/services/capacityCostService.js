@@ -116,18 +116,20 @@ export const calculateCostEstimate = (capacityReport, recommendations = {}) => {
   const storageGB = metrics.monthlyStorageGrowthGB || 10;
   const egressGB = metrics.monthlyDataTransferGB || 50;
 
-  // Illustrative unit costs based on AWS/GCP standard cloud pricing benchmarks
-  // Compute: ~$35/mo per 2vCPU/4GB instance
-  // Managed DB: Small ~$40/mo, Medium ~$110/mo, Large ~$280/mo
-  // Redis: ~$25/mo per 2GB managed cluster
-  // S3: ~$0.023/GB/mo
-  // Egress: ~$0.08/GB after 100GB free tier
-  // Monitoring + APM: ~$30/mo base
-  // Load Balancer: ~$22/mo
+  const recs = recommendations?.recommendations || {};
+  const backendTech = recs.Backend?.recommended?.name || 'Application';
+  const dbTech = recs.Database?.recommended?.name || 'Primary DB';
+  const cacheTech = recs.Cache?.recommended?.name || 'Redis';
+  const devopsTech = recs.DevOps?.recommended?.name || 'Docker';
+  const cloudTech = recs.Cloud?.recommended?.name || 'AWS';
+  const isKubernetes = /kubernetes|k8s/i.test(devopsTech);
+  const isJvmOrHeavy = /spring|java|\.net/i.test(backendTech);
 
   const calculateTier = (multiplier, label) => {
     const computeInstances = Math.max(2, Math.round(instances * multiplier));
-    const computeCost = computeInstances * 35;
+    const perInstanceCost = isJvmOrHeavy ? 45 : 35;
+    const k8sControlPlane = isKubernetes ? 72 : 0;
+    const computeCost = computeInstances * perInstanceCost + k8sControlPlane;
     const dbCost = Math.round(75 * multiplier);
     const cacheCost = Math.max(25, Math.round((cacheGB / 2) * 25 * multiplier));
     const storageCost = Math.max(5, Math.round(storageGB * 12 * 0.023 * multiplier));
@@ -144,10 +146,13 @@ export const calculateCostEstimate = (capacityReport, recommendations = {}) => {
       monthlyTotal,
       annualTotal,
       breakdown: {
-        compute: { label: `${computeInstances}x Application Containers (2 vCPU / 4GB)`, cost: computeCost },
-        database: { label: 'Managed Primary + Replica DB Cluster', cost: dbCost },
-        cache: { label: `Managed In-Memory Cache (${cacheGB}GB)`, cost: cacheCost },
-        objectStorage: { label: 'S3-compatible Blob Storage & Backups', cost: storageCost },
+        compute: {
+          label: `${computeInstances}x ${backendTech} Nodes (${devopsTech}${isKubernetes ? ' + Control Plane' : ''})`,
+          cost: computeCost,
+        },
+        database: { label: `Managed ${dbTech} Primary + Replica Cluster`, cost: dbCost },
+        cache: { label: `Managed ${cacheTech} Cache (${cacheGB}GB)`, cost: cacheCost },
+        objectStorage: { label: `S3-compatible Blob Storage & Backups (${cloudTech})`, cost: storageCost },
         bandwidth: { label: `Egress Data Transfer (~${Math.round(egressGB * multiplier)}GB/mo)`, cost: egressCost },
         loadBalancing: { label: 'Application Load Balancer & Edge SSL', cost: networkingCost },
         observability: { label: 'Centralized Logging, Metrics & Sentry APM', cost: observabilityCost },

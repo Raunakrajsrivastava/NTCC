@@ -43,13 +43,16 @@ const TraceabilityPage = () => {
     setLoading(true);
     setError('');
     try {
-      const [projData, traceData] = await Promise.all([
-        projectService.getProjectById(id),
-        traceabilityService.get(id),
-      ]);
+      const projData = await projectService.getProjectById(id);
       setProject(projData.project);
-      setData(traceData.traceability);
-      setAdrs(traceData.adrs || []);
+      if (projData.project?.requirements) {
+        const traceData = await traceabilityService.get(id);
+        setData(traceData.traceability);
+        setAdrs(traceData.adrs || []);
+      } else {
+        setData(null);
+        setAdrs(projData.project?.adrs || []);
+      }
     } catch (err) {
       setError(err.message || 'Failed to load traceability matrix.');
     } finally {
@@ -86,6 +89,16 @@ const TraceabilityPage = () => {
     }
   };
 
+  const handleUpdateADRStatus = async (adrId, status) => {
+    setError('');
+    try {
+      const result = await traceabilityService.updateADR(id, adrId, { status });
+      setAdrs((prev) => prev.map((a) => (a.id === adrId ? result.adr : a)));
+    } catch (err) {
+      setError(err.message || 'Failed to update ADR status.');
+    }
+  };
+
   if (loading) return <LoadingPage message="Mapping requirement traceability matrix and ADRs…" />;
 
   const matrix = data?.matrix || [];
@@ -95,8 +108,8 @@ const TraceabilityPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={project?.projectName}
+        project={project}
         activeStage={6}
-        completedStages={{ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true }}
       />
 
       {/* Header */}
@@ -129,6 +142,17 @@ const TraceabilityPage = () => {
         <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-3">
           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <p className="text-sm text-rose-300">{error}</p>
+        </div>
+      )}
+
+      {!project?.requirements && !error && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-amber-300">
+            Collect project requirements first to generate the FR/NFR traceability matrix and default ADRs.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${id}/requirements`)}>
+            Go to Requirements
+          </Button>
         </div>
       )}
 
@@ -298,6 +322,20 @@ const TraceabilityPage = () => {
                         <span className="text-slate-300">{adr.risksAndMitigations}</span>
                       </div>
                     )}
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+                      <span className="text-[11px] text-slate-500">Update Decision Status:</span>
+                      <select
+                        value={adr.status || 'Accepted'}
+                        onChange={(e) => handleUpdateADRStatus(adr.id, e.target.value)}
+                        className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-teal-400"
+                      >
+                        <option value="Accepted">Accepted</option>
+                        <option value="Proposed">Proposed</option>
+                        <option value="Superseded">Superseded</option>
+                        <option value="Rejected">Rejected</option>
+                      </select>
+                    </div>
                   </CardContent>
                 )}
               </Card>

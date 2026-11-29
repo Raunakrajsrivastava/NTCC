@@ -105,10 +105,18 @@ export const buildTraceabilityMatrix = (project, { functional, nonFunctional }) 
       satisfyingTech = [frontendTech, backendTech];
       layer = 'Frontend / Authorization';
       evidence = 'Role-based route guards and administration controller endpoints.';
+    } else if (fr.id === 'FR-007') {
+      satisfyingTech = [backendTech, dbTech, cacheTech];
+      layer = 'Telemetry & Analytics';
+      evidence = 'Asynchronous event ingestion pipeline with aggregated metric views.';
+    } else if (fr.id === 'FR-008') {
+      satisfyingTech = [backendTech, cacheTech, 'SMTP / Push'];
+      layer = 'Messaging & Notifications';
+      evidence = 'Decoupled queue-backed notification worker for email, SMS, and push alerts.';
     } else {
       satisfyingTech = [backendTech, dbTech];
       layer = 'Application Core';
-      evidence = 'Core service endpoints and relational schema tracking.';
+      evidence = 'Core service endpoints and schema persistence.';
     }
 
     matrix.push({
@@ -168,6 +176,35 @@ export const buildTraceabilityMatrix = (project, { functional, nonFunctional }) 
   return matrix;
 };
 
+const getBackendProfile = (backendTech) => {
+  if (/spring|java/i.test(backendTech)) {
+    return {
+      positives: ['Enterprise dependency injection & strong static typing', 'Mature Spring Security & transactional integrity', 'High multi-threaded concurrency throughput'],
+      negatives: ['Higher JVM memory baseline and slower cold-start times compared to Node.js/Go'],
+      risk: 'Risk: JVM heap tuning and container cold starts. Mitigation: Use ZGC/G1GC tuning, readiness probes, and multi-instance warm pools.',
+    };
+  }
+  if (/django|fastapi|python/i.test(backendTech)) {
+    return {
+      positives: ['Rapid API development and clean schema validation', 'Rich Python data/ML ecosystem compatibility', 'Strong built-in ORM/async support'],
+      negatives: ['GIL limits CPU-bound concurrency inside a single worker process'],
+      risk: 'Risk: Worker saturation on CPU-heavy tasks. Mitigation: Run multi-worker Uvicorn/Gunicorn processes and offload heavy jobs to Celery/Redis.',
+    };
+  }
+  if (/go|gin/i.test(backendTech)) {
+    return {
+      positives: ['Ultra-low memory footprint and native goroutine concurrency', 'Fast compiled binaries with predictable p99 latency', 'Simple containerized deployment'],
+      negatives: ['Smaller high-level batteries-included web ecosystem than Node.js or Spring'],
+      risk: 'Risk: Goroutine leaks under unclosed contexts. Mitigation: Enforce request-scoped context timeouts and structured cancellation.',
+    };
+  }
+  return {
+    positives: ['Fast development iterations', 'Unified JavaScript/TypeScript language stack', 'Vast middleware and async I/O ecosystem'],
+    negatives: ['Single-threaded event loop requires careful avoidance of CPU-intensive synchronous blocks'],
+    risk: 'Risk: Event loop blocking. Mitigation: Offload heavy data processing to background queue workers.',
+  };
+};
+
 /**
  * Deterministically generates standard Architecture Decision Records (ADRs).
  */
@@ -176,7 +213,8 @@ export const generateDefaultADRs = (project, { functional, nonFunctional }) => {
   const dbTech = recs.Database?.recommended?.name || 'PostgreSQL';
   const backendTech = recs.Backend?.recommended?.name || 'Node.js';
   const cacheTech = recs.Cache?.recommended?.name || 'Redis';
-  const frontendTech = recs.Frontend?.recommended?.name || 'React';
+  const isNoSql = /mongo|dynamo/i.test(dbTech);
+  const backendProfile = getBackendProfile(backendTech);
 
   const adrs = [
     {
@@ -187,9 +225,15 @@ export const generateDefaultADRs = (project, { functional, nonFunctional }) => {
       requirementReferences: ['NFR-001', 'NFR-003', 'FR-001'],
       alternativesConsidered: ['PostgreSQL', 'MongoDB', 'MySQL'],
       decisionRationale: `Selected ${dbTech} based on superior scoring for data integrity, active developer tooling, and compliance with the project's data schema requirements.`,
-      positiveConsequences: ['Proven data consistency', 'Strong community support', 'Rich ecosystem of ORMs/ODMs'],
-      negativeConsequences: ['Requires dedicated connection pool management under high concurrency bursts'],
-      risksAndMitigations: 'Risk: Database connection exhaustion. Mitigation: Implement connection pooler (e.g. PgBouncer) and read replicas.',
+      positiveConsequences: isNoSql
+        ? ['Flexible document schema evolution', 'Native horizontal sharding support', 'High-throughput write ingestion']
+        : ['Strict ACID transactional integrity', 'Schema-enforced relational foreign keys', 'Rich indexing & analytical SQL support'],
+      negativeConsequences: isNoSql
+        ? ['Multi-document transactions require replica-set session overhead']
+        : ['Requires dedicated connection pool management under high concurrency bursts'],
+      risksAndMitigations: isNoSql
+        ? 'Risk: Unbounded document growth. Mitigation: Enforce schema validation rules and index hot query paths.'
+        : 'Risk: Database connection exhaustion. Mitigation: Implement connection pooler (e.g. PgBouncer) and read replicas.',
       relatedComponents: ['Database Tier', 'Data Access Layer'],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -198,13 +242,13 @@ export const generateDefaultADRs = (project, { functional, nonFunctional }) => {
       id: 'ADR-002',
       title: `Selection of ${backendTech} for Application API Services`,
       status: 'Accepted',
-      context: 'The application requires a performant, maintainable server runtime capable of asynchronous I/O and RESTful / event-driven communications.',
+      context: 'The application requires a performant, maintainable server runtime capable of scalable request handling and service integrations.',
       requirementReferences: ['NFR-001', 'NFR-002', 'FR-001'],
-      alternativesConsidered: ['Node.js (Express)', 'Go (Gin)', 'Python (FastAPI)'],
-      decisionRationale: `Selected ${backendTech} for rapid API delivery, extensive package ecosystem, and high developer velocity.`,
-      positiveConsequences: ['Fast development iterations', 'Unified JavaScript/TypeScript language stack', 'Vast middleware ecosystem'],
-      negativeConsequences: ['Single-threaded event loop requires careful avoidance of CPU-intensive synchronous blocks'],
-      risksAndMitigations: 'Risk: Event loop blocking. Mitigation: Offload heavy data processing to background queue workers.',
+      alternativesConsidered: ['Node.js', 'Spring Boot', 'FastAPI', 'Go'],
+      decisionRationale: `Selected ${backendTech} based on weighted rule-engine scoring across scalability, security, performance, and ecosystem compatibility.`,
+      positiveConsequences: backendProfile.positives,
+      negativeConsequences: backendProfile.negatives,
+      risksAndMitigations: backendProfile.risk,
       relatedComponents: ['Backend API', 'Controllers', 'Middleware Pipeline'],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

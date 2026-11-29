@@ -43,15 +43,20 @@ export const validateMermaidSyntax = (diagramType, code) => {
     };
   }
 
+  // For erDiagram, strip relationship cardinality symbols (e.g. ||--o{, }|--|{) so '{'/'}' in connectors aren't treated as block braces
+  const textToCheck = trimmed.startsWith('erDiagram')
+    ? trimmed.replace(/[|o}][|o}{.-]{2,}[|o{]/g, ' ')
+    : trimmed;
+
   // Bracket balance check
   const stack = [];
   const pairs = { '(': ')', '[': ']', '{': '}' };
   let inQuotes = false;
   let quoteChar = '';
 
-  for (let i = 0; i < trimmed.length; i++) {
-    const char = trimmed[i];
-    if ((char === '"' || char === "'") && trimmed[i - 1] !== '\\') {
+  for (let i = 0; i < textToCheck.length; i++) {
+    const char = textToCheck[i];
+    if ((char === '"' || char === "'") && textToCheck[i - 1] !== '\\') {
       if (!inQuotes) {
         inQuotes = true;
         quoteChar = char;
@@ -111,22 +116,22 @@ export const validateArchitecture = (project) => {
   // ───────────────────────────────────────────────────────────────────────────
   // CATEGORY A: Technology Compatibility
   // ───────────────────────────────────────────────────────────────────────────
-  if (norm.hasRealtime) {
+  if (norm.realtimeRequired || reqs.hasRealtime) {
     const socketSupported = (recs.Backend?.recommended?.compatibility || []).includes('Socket.io') ||
-      backendTech.includes('Node') || backendTech.includes('Go');
-    if (!socketSupported) {
-      findings.push({
-        findingId: nextId(),
-        category: 'Technology Compatibility',
-        severity: 'HIGH',
-        isBlocking: true,
-        affectedArtifact: 'Backend Layer',
-        triggeredRule: 'COMPAT-01: Real-time protocol affinity',
-        description: `Selected backend (${backendTech}) may require external state synchronization adapters for long-lived WebSocket connections.`,
-        remediation: 'Ensure Redis Pub/Sub adapter or managed WebSocket gateway is provisioned for horizontal multi-instance synchronization.',
-        status: 'WARN',
-      });
-    }
+      /node|go|spring|fastapi|nest/i.test(backendTech);
+    findings.push({
+      findingId: nextId(),
+      category: 'Technology Compatibility',
+      severity: socketSupported ? 'INFO' : 'HIGH',
+      isBlocking: !socketSupported,
+      affectedArtifact: 'Backend Layer',
+      triggeredRule: 'COMPAT-01: Real-time protocol affinity',
+      description: socketSupported
+        ? `Selected backend (${backendTech}) supports real-time WebSocket / SSE channels; pair with Redis Pub/Sub for multi-instance fan-out.`
+        : `Selected backend (${backendTech}) may require external state synchronization adapters for long-lived WebSocket connections.`,
+      remediation: 'Ensure Redis Pub/Sub adapter or managed WebSocket gateway is provisioned for horizontal multi-instance synchronization.',
+      status: socketSupported ? 'PASS' : 'WARN',
+    });
   }
 
   if (norm.hasPayments && dbTech === 'MongoDB') {
@@ -146,17 +151,26 @@ export const validateArchitecture = (project) => {
   // ───────────────────────────────────────────────────────────────────────────
   // CATEGORY B: Architecture Completeness
   // ───────────────────────────────────────────────────────────────────────────
-  if (reqs.hasAuth && !recs.Authentication?.recommended) {
+  const lldApis = lld.apiEndpoints || [];
+  const hldModules = hld.backendTier?.keyModules || [];
+  const hasAuthImplemented =
+    Boolean(recs.Authentication?.recommended) ||
+    lldApis.some((api) => /auth|login|register/i.test(api.endpoint || api.path || '')) ||
+    hldModules.some((m) => /auth|rbac|identity/i.test(m));
+
+  if (reqs.hasAuth) {
     findings.push({
       findingId: nextId(),
       category: 'Architecture Completeness',
-      severity: 'MEDIUM',
+      severity: hasAuthImplemented ? 'INFO' : 'MEDIUM',
       isBlocking: false,
       affectedArtifact: 'Authentication Layer',
-      triggeredRule: 'COMPL-01: Missing dedicated auth service specification',
-      description: 'Project requires user authentication, but no dedicated identity provider (e.g., Auth0 / JWT Keycloak / OAuth2) was explicitly selected.',
+      triggeredRule: 'COMPL-01: Authentication & identity layer specification',
+      description: hasAuthImplemented
+        ? 'Authentication requirement is covered by JWT bearer middleware, RBAC module, and explicit auth API contracts.'
+        : 'Project requires user authentication, but no dedicated identity provider or auth endpoint contract was found.',
       remediation: 'Configure standard JWT bearer authentication with HttpOnly secure cookie refresh flow.',
-      status: 'WARN',
+      status: hasAuthImplemented ? 'PASS' : 'WARN',
     });
   }
 
@@ -197,21 +211,37 @@ export const validateArchitecture = (project) => {
   // ───────────────────────────────────────────────────────────────────────────
   // CATEGORY C: HLD & LLD Consistency
   // ───────────────────────────────────────────────────────────────────────────
-  const hldComponents = hld.components || [];
-  const lldApis = lld.apiEndpoints || [];
-  const lldEntities = lld.databaseSchema?.tables || lld.databaseSchema?.collections || [];
+  const hasHldSpec = Boolean(
+    (hld.components && hld.components.length > 0) ||
+    hld.backendTier ||
+    hld.frontendTier ||
+    hld.databaseLayer
+  );
+  const lldEntities = lld.databaseEntities || lld.databaseSchema?.tables || lld.databaseSchema?.collections || [];
 
-  if (hldComponents.length > 0 && lldApis.length === 0) {
+  if (hasHldSpec && (lldApis.length === 0 || lldEntities.length === 0)) {
     findings.push({
       findingId: nextId(),
       category: 'HLD & LLD Consistency',
       severity: 'MEDIUM',
       isBlocking: false,
-      affectedArtifact: 'LLD API Specifications',
-      triggeredRule: 'CONSIST-01: HLD services missing detailed LLD REST contracts',
-      description: 'High-Level Design defines services, but Low-Level Design lacks concrete REST/gRPC API route contracts.',
-      remediation: 'Generate or review detailed LLD API route specifications for each HLD subsystem.',
+      affectedArtifact: 'LLD API & Data Specifications',
+      triggeredRule: 'CONSIST-01: HLD services missing detailed LLD contracts or entities',
+      description: 'High-Level Design defines system tiers, but Low-Level Design lacks concrete REST API contracts or database entity schemas.',
+      remediation: 'Generate or review detailed LLD API route contracts and database entity specifications.',
       status: 'WARN',
+    });
+  } else if (hasHldSpec && lldApis.length > 0 && lldEntities.length > 0) {
+    findings.push({
+      findingId: nextId(),
+      category: 'HLD & LLD Consistency',
+      severity: 'INFO',
+      isBlocking: false,
+      affectedArtifact: 'HLD / LLD Alignment',
+      triggeredRule: 'CONSIST-01: HLD tiers align with LLD APIs & data models',
+      description: `HLD tiers are consistently backed by ${lldApis.length} LLD API endpoint(s) and ${lldEntities.length} database entity definition(s).`,
+      remediation: 'Keep LLD contracts synchronized whenever HLD modules evolve.',
+      status: 'PASS',
     });
   }
 
@@ -240,15 +270,19 @@ export const validateArchitecture = (project) => {
   // ───────────────────────────────────────────────────────────────────────────
   const diagramList = [
     { type: 'System Architecture', code: diagrams.systemArchitecture || diagrams.architecture },
-    { type: 'Sequence / Flow Diagram', code: diagrams.sequenceDiagram || diagrams.sequence },
-    { type: 'Database ERD', code: diagrams.databaseSchema || diagrams.erDiagram || diagrams.erd },
-    { type: 'Component / Deployment', code: diagrams.componentDiagram || diagrams.deployment },
+    { type: 'Data Flow / Sequence', code: diagrams.dataFlow || diagrams.sequenceDiagram || diagrams.sequence },
+    { type: 'Entity Relationship (ERD)', code: diagrams.entityRelationship || diagrams.databaseSchema || diagrams.erDiagram || diagrams.erd },
+    { type: 'Activity / Deployment', code: diagrams.activity || diagrams.componentDiagram || diagrams.deployment },
   ];
 
+  let validatedDiagrams = 0;
+  let diagramErrors = 0;
   diagramList.forEach(({ type, code }) => {
     if (code) {
+      validatedDiagrams++;
       const validation = validateMermaidSyntax(type, code);
       if (!validation.isValid) {
+        diagramErrors++;
         findings.push({
           findingId: nextId(),
           category: 'Mermaid Syntax Validation',
@@ -263,6 +297,19 @@ export const validateArchitecture = (project) => {
       }
     }
   });
+  if (validatedDiagrams > 0 && diagramErrors === 0) {
+    findings.push({
+      findingId: nextId(),
+      category: 'Mermaid Syntax Validation',
+      severity: 'INFO',
+      isBlocking: false,
+      affectedArtifact: `${validatedDiagrams} Architecture Diagrams`,
+      triggeredRule: 'MERMAID-01: Diagram syntax verification',
+      description: `All ${validatedDiagrams} generated Mermaid diagrams passed header and balanced-delimiter syntax validation.`,
+      remediation: 'No syntax fixes required.',
+      status: 'PASS',
+    });
+  }
 
   // ───────────────────────────────────────────────────────────────────────────
   // CATEGORY E: Security Validation
@@ -299,16 +346,21 @@ export const validateArchitecture = (project) => {
   // ───────────────────────────────────────────────────────────────────────────
   const availReq = reqs.availabilityReq || '99%';
   if (availReq === '99.99%' || availReq === '99.999%') {
+    const hasMultiAzReplication = /replica|failover|multi-az|multi-region/i.test(
+      hld.databaseLayer?.replicationStrategy || ''
+    );
     findings.push({
       findingId: nextId(),
       category: 'Operational Reliability',
-      severity: 'HIGH',
-      isBlocking: true,
+      severity: hasMultiAzReplication ? 'INFO' : 'HIGH',
+      isBlocking: !hasMultiAzReplication,
       affectedArtifact: 'Database Cluster & Load Balancers',
       triggeredRule: 'OPS-01: High Availability Multi-AZ Redundancy',
-      description: `Availability target of ${availReq} requires active-active multi-region or multi-AZ deployment with automated database failover.`,
+      description: hasMultiAzReplication
+        ? `Availability target (${availReq}) is backed by HLD primary-replica auto-failover and redundant compute nodes.`
+        : `Availability target of ${availReq} requires active-active multi-region or multi-AZ deployment with automated database failover.`,
       remediation: 'Configure multi-AZ primary-replica cluster with automated Raft/Paxos quorum failover and health check probes.',
-      status: 'WARN',
+      status: hasMultiAzReplication ? 'PASS' : 'WARN',
     });
   }
 

@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { apiReference } from '@scalar/express-api-reference';
 import { connectDB } from './config/db.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -93,49 +94,258 @@ app.use('/api/projects', projectRoutes);
 
 app.use('/api/technologies', technologyRoutes);
 
+// ── OpenAPI Spec ──────────────────────────────────────────────────────────────
+const openApiSpec = {
+  openapi: '3.0.3',
+  info: {
+    title: 'AI-Powered Software Architecture Advisor API',
+    version: '5.0.0',
+    description: 'Backend API for the AI-Powered Software Architecture Advisor — handles auth, project management, requirement collection, technology knowledge base, rule-based recommendations, AI explanations, HLD/LLD generation, diagrams, and final architecture reports.',
+    contact: { name: 'NTCC Team' },
+  },
+  servers: [{ url: 'http://localhost:5000', description: 'Local Development Server' }],
+  components: {
+    securitySchemes: {
+      BearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+    },
+    schemas: {
+      Error: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: false },
+          error: { type: 'object', properties: { message: { type: 'string' } } },
+        },
+      },
+    },
+  },
+  paths: {
+    '/api/health': {
+      get: {
+        tags: ['Health'],
+        summary: 'Health check',
+        description: 'Returns server status, database connectivity, uptime, and environment.',
+        responses: {
+          200: {
+            description: 'Server is healthy',
+            content: { 'application/json': { schema: { type: 'object', properties: {
+              status: { type: 'string', example: 'OK' },
+              message: { type: 'string' },
+              timestamp: { type: 'string', format: 'date-time' },
+              environment: { type: 'string', example: 'development' },
+              version: { type: 'string', example: '1.0.0' },
+              database: { type: 'object', properties: { status: { type: 'string' }, connected: { type: 'boolean' } } },
+              uptime: { type: 'string', example: '120s' },
+            } } } },
+          },
+        },
+      },
+    },
+    '/api/auth/register': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Register a new user',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', required: ['name', 'email', 'password'], properties: {
+            name: { type: 'string', example: 'John Doe' },
+            email: { type: 'string', format: 'email', example: 'john@example.com' },
+            password: { type: 'string', minLength: 6, example: 'secret123' },
+          } } } },
+        },
+        responses: {
+          201: { description: 'User registered successfully' },
+          400: { description: 'Validation error', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+        },
+      },
+    },
+    '/api/auth/login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Login and receive a JWT token',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', required: ['email', 'password'], properties: {
+            email: { type: 'string', format: 'email', example: 'john@example.com' },
+            password: { type: 'string', example: 'secret123' },
+          } } } },
+        },
+        responses: {
+          200: { description: 'Login successful — returns JWT token' },
+          401: { description: 'Invalid credentials', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+        },
+      },
+    },
+    '/api/auth/me': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Get current authenticated user',
+        security: [{ BearerAuth: [] }],
+        responses: {
+          200: { description: 'Current user data' },
+          401: { description: 'Unauthorized' },
+        },
+      },
+    },
+    '/api/projects': {
+      get: {
+        tags: ['Projects'],
+        summary: 'List all projects for the authenticated user',
+        security: [{ BearerAuth: [] }],
+        responses: { 200: { description: 'Array of projects' }, 401: { description: 'Unauthorized' } },
+      },
+      post: {
+        tags: ['Projects'],
+        summary: 'Create a new project',
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', required: ['name'], properties: {
+            name: { type: 'string', example: 'My Architecture Project' },
+            description: { type: 'string', example: 'A scalable e-commerce platform' },
+          } } } },
+        },
+        responses: { 201: { description: 'Project created' }, 400: { description: 'Validation error' } },
+      },
+    },
+    '/api/projects/{projectId}': {
+      get: {
+        tags: ['Projects'],
+        summary: 'Get a single project by ID',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Project data' }, 404: { description: 'Not found' } },
+      },
+      put: {
+        tags: ['Projects'],
+        summary: 'Update a project',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
+        responses: { 200: { description: 'Project updated' } },
+      },
+      delete: {
+        tags: ['Projects'],
+        summary: 'Delete a project',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Deleted successfully' } },
+      },
+    },
+    '/api/projects/{projectId}/requirements': {
+      post: {
+        tags: ['Requirements'],
+        summary: 'Submit requirements for a project',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
+        responses: { 200: { description: 'Requirements saved' } },
+      },
+    },
+    '/api/projects/{projectId}/recommendations/generate': {
+      post: {
+        tags: ['Recommendations'],
+        summary: 'Generate rule-based architecture recommendations',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Recommendations generated' } },
+      },
+    },
+    '/api/projects/{projectId}/explain': {
+      post: {
+        tags: ['AI'],
+        summary: 'AI explanation of the chosen architecture (Gemini)',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'AI explanation text' } },
+      },
+    },
+    '/api/projects/{projectId}/compare': {
+      post: {
+        tags: ['AI'],
+        summary: 'Compare architecture options',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Comparison result' } },
+      },
+    },
+    '/api/projects/{projectId}/design/hld': {
+      post: {
+        tags: ['Design'],
+        summary: 'Generate High-Level Design (HLD)',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'HLD document' } },
+      },
+    },
+    '/api/projects/{projectId}/design/lld': {
+      post: {
+        tags: ['Design'],
+        summary: 'Generate Low-Level Design (LLD)',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'LLD document' } },
+      },
+    },
+    '/api/projects/{projectId}/diagrams': {
+      post: {
+        tags: ['Design'],
+        summary: 'Generate architecture diagrams',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Diagram data' } },
+      },
+    },
+    '/api/projects/{projectId}/report': {
+      post: {
+        tags: ['Report'],
+        summary: 'Generate final architecture report',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Report generated' } },
+      },
+      put: {
+        tags: ['Report'],
+        summary: 'Save / update the architecture report',
+        security: [{ BearerAuth: [] }],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
+        responses: { 200: { description: 'Report saved' } },
+      },
+    },
+    '/api/technologies': {
+      get: {
+        tags: ['Technologies'],
+        summary: 'Get the technology knowledge base',
+        responses: { 200: { description: 'List of technologies' } },
+      },
+    },
+  },
+};
+
+// ── Scalar API Docs (dev only) ────────────────────────────────────────────────
+if (process.env.NODE_ENV !== 'production') {
+  // Serve the raw OpenAPI JSON spec
+  app.get('/api/openapi.json', (req, res) => res.json(openApiSpec));
+
+  // Serve the Scalar interactive UI
+  app.use(
+    '/api-docs',
+    apiReference({
+      spec: { url: '/api/openapi.json' },
+      theme: 'purple',
+      layout: 'modern',
+    })
+  );
+
+  logger.info('Scalar API Docs available at http://localhost:5000/api-docs');
+}
+
 // ── Root Info Endpoint ────────────────────────────────────────────────────────
 app.get('/', (req, res) => {
   res.json({
     name: 'AI-Powered Software Architecture Advisor API',
     version: '5.0.0',
-    modules: [
-      'M1: Infrastructure',
-      'M2: Auth & User Management',
-      'M3: Project Management',
-      'M4: Requirement Collection',
-      'M5: Technology Knowledge Base',
-      'M6: Rule-Based Recommendation Engine',
-      'M7: Architecture Scoring & Comparison',
-      'M8: AI Explanation Module',
-      'M9: HLD & LLD Generator',
-      'M10: Diagram Generator',
-      'M11: Final Architecture Report',
-      'M12: Testing, Security & Deployment',
-    ],
-    security: {
-      headers: 'helmet@^8 — X-Content-Type-Options, X-Frame-Options, HSTS, etc.',
-      rateLimit: 'API: 100 req/15min | Auth: 10 req/15min per IP',
-      authentication: 'JWT (jsonwebtoken) with Bearer scheme',
-      passwordHashing: 'bcryptjs salt factor 12',
-      cors: 'Restricted to configured CLIENT_URL origin',
-    },
-    endpoints: {
-      health:          'GET  /api/health',
-      register:        'POST /api/auth/register',
-      login:           'POST /api/auth/login',
-      me:              'GET  /api/auth/me',
-      projects:        'GET  /api/projects',
-      requirements:    'POST /api/projects/:id/requirements',
-      recommendations: 'POST /api/projects/:id/recommendations/generate',
-      compare:         'POST /api/projects/:id/compare',
-      explain:         'POST /api/projects/:id/explain',
-      hld:             'POST /api/projects/:id/design/hld',
-      lld:             'POST /api/projects/:id/design/lld',
-      diagrams:        'POST /api/projects/:id/diagrams',
-      report:          'POST /api/projects/:id/report',
-      reportSave:      'PUT  /api/projects/:id/report',
-      technologies:    'GET  /api/technologies',
-    },
+    docs: process.env.NODE_ENV !== 'production' ? 'http://localhost:5000/api-docs' : 'N/A',
     status: 'Running',
   });
 });

@@ -35,6 +35,7 @@ const ScenarioPage = () => {
     securityReq: 'High',
     scalabilityReq: 'Horizontal',
     budget: '$25k–$100k',
+    hasAuth: true,
     hasRealtime: false,
     hasPayments: false,
     hasFileUploads: false,
@@ -64,6 +65,7 @@ const ScenarioPage = () => {
         securityReq: base.securityReq || 'Standard',
         scalabilityReq: base.scalabilityReq || 'Horizontal',
         budget: base.budget || '$5k–$25k',
+        hasAuth: base.hasAuth ?? true,
         hasRealtime: Boolean(base.hasRealtime),
         hasPayments: Boolean(base.hasPayments),
         hasFileUploads: Boolean(base.hasFileUploads),
@@ -124,8 +126,8 @@ const ScenarioPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={project?.projectName}
+        project={project}
         activeStage={3}
-        completedStages={{ 1: true, 2: true, 3: true }}
       />
 
       {/* Header */}
@@ -148,11 +150,23 @@ const ScenarioPage = () => {
         <Button
           variant="primary"
           icon={Plus}
+          disabled={!project?.requirements || !project?.recommendations}
           onClick={() => setShowCreateModal(true)}
         >
           New What-If Scenario
         </Button>
       </div>
+
+      {(!project?.requirements || !project?.recommendations) && !error && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-amber-300">
+            Complete requirements and generate baseline recommendations before running what-if simulations.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${id}`)}>
+            Back to Project Overview
+          </Button>
+        </div>
+      )}
 
       {error && (
         <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-3">
@@ -279,10 +293,44 @@ const ScenarioPage = () => {
                       <option value="Critical">Critical (PCI/HIPAA)</option>
                     </select>
                   </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Scalability Strategy</label>
+                    <select
+                      value={overrides.scalabilityReq}
+                      onChange={(e) => setOverrides({ ...overrides, scalabilityReq: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                    >
+                      <option value="Fixed">Fixed</option>
+                      <option value="Horizontal">Horizontal</option>
+                      <option value="Auto-scaling">Auto-scaling</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Budget Tier</label>
+                    <select
+                      value={overrides.budget}
+                      onChange={(e) => setOverrides({ ...overrides, budget: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                    >
+                      <option value="< $5k">&lt; $5k</option>
+                      <option value="$5k–$25k">$5k–$25k</option>
+                      <option value="$25k–$100k">$25k–$100k</option>
+                      <option value="$100k+">$100k+</option>
+                    </select>
+                  </div>
                 </div>
 
                 {/* Feature toggles */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/80">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
+                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={overrides.hasAuth}
+                      onChange={(e) => setOverrides({ ...overrides, hasAuth: e.target.checked })}
+                      className="accent-teal-400"
+                    />
+                    Authentication / RBAC
+                  </label>
                   <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                     <input
                       type="checkbox"
@@ -309,6 +357,15 @@ const ScenarioPage = () => {
                       className="accent-teal-400"
                     />
                     File Uploads (Object S3)
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={overrides.hasSearch}
+                      onChange={(e) => setOverrides({ ...overrides, hasSearch: e.target.checked })}
+                      className="accent-teal-400"
+                    />
+                    Full-Text Search
                   </label>
                   <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                     <input
@@ -371,7 +428,25 @@ const ScenarioPage = () => {
                       <CardTitle className="text-base text-slate-100">{scen.scenarioName}</CardTitle>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {comp.simulatedMonthlyCost !== undefined && (
+                        <div className="flex items-center gap-1 font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                          <DollarSign className="w-3 h-3 text-emerald-400" />
+                          <span>${comp.simulatedMonthlyCost}/mo</span>
+                          {comp.costDelta !== 0 && (
+                            <span className={comp.costDelta > 0 ? 'text-amber-400' : 'text-emerald-400'}>
+                              ({comp.costDelta > 0 ? `+$${comp.costDelta}` : `-$${Math.abs(comp.costDelta)}`})
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {scen.validation?.complianceScore !== undefined && (
+                        <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                          Compliance: {scen.validation.complianceScore}%
+                        </span>
+                      )}
+
                       <div className="flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
                         <span>Score: {scen.recommendations?.overallScore?.toFixed(1) || '—'}</span>
                         <span className={`flex items-center text-[11px] ${

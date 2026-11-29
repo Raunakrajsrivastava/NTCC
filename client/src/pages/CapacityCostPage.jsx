@@ -26,12 +26,14 @@ const CapacityCostPage = () => {
     setLoading(true);
     setError('');
     try {
-      const [projData, capData] = await Promise.all([
-        projectService.getProjectById(id),
-        capacityCostService.get(id),
-      ]);
+      const projData = await projectService.getProjectById(id);
       setProject(projData.project);
-      setData(capData);
+      if (projData.project?.requirements) {
+        const capData = await capacityCostService.get(id);
+        setData(capData);
+      } else {
+        setData(null);
+      }
     } catch (err) {
       setError(err.message || 'Failed to calculate capacity and cost estimates.');
     } finally {
@@ -56,8 +58,8 @@ const CapacityCostPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={project?.projectName}
+        project={project}
         activeStage={5}
-        completedStages={{ 1: true, 2: true, 3: true, 4: true, 5: true }}
       />
 
       {/* Header */}
@@ -89,8 +91,21 @@ const CapacityCostPage = () => {
         </div>
       )}
 
-      {/* Key Capacity Metrics Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {!project?.requirements && !error && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-amber-300">
+            Collect project requirements first to compute throughput capacity and monthly cloud cost estimates.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${id}/requirements`)}>
+            Go to Requirements
+          </Button>
+        </div>
+      )}
+
+      {data && (
+        <>
+          {/* Key Capacity Metrics Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card className="p-4 bg-slate-900/60 border-slate-800">
           <div className="flex items-center gap-2 text-slate-400 text-xs font-semibold uppercase mb-1">
             <Activity className="w-3.5 h-3.5 text-teal-400" /> Average QPS
@@ -256,14 +271,22 @@ const CapacityCostPage = () => {
             <AlertTriangle className="w-3.5 h-3.5" /> High-Load Bottleneck Watchlist
           </p>
           <ul className="text-xs text-slate-400 space-y-2">
-            {(data?.capacity?.bottleneckWatchlist || []).map((b, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <span className="text-amber-400">•</span> {b}
+            {(data?.capacity?.bottleneckWatchlist || []).length > 0 ? (
+              data.capacity.bottleneckWatchlist.map((b, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="text-amber-400">•</span> {b}
+                </li>
+              ))
+            ) : (
+              <li className="flex items-center gap-2 text-emerald-400">
+                <CheckCircle2 className="w-3.5 h-3.5" /> No critical capacity bottlenecks detected at this scale.
               </li>
-            ))}
+            )}
           </ul>
         </Card>
       </div>
+        </>
+      )}
     </div>
   );
 };

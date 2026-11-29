@@ -1,6 +1,7 @@
 import { analyzeRequirements } from './requirementAnalyzer.js';
 import { generateRecommendations } from './recommendationEngine.js';
 import { validateArchitecture } from './architectureValidator.js';
+import { calculateCapacity, calculateCostEstimate } from './capacityCostService.js';
 
 /**
  * Scenario Simulator — Module 7+
@@ -92,10 +93,21 @@ export const compareScenarios = (baselineRecs, scenarioRecs, baselineReqs, scena
  */
 export const runScenarioSimulation = (project, overrides, technologies) => {
   const baseReqs = project.requirements ? project.requirements.toObject?.() || project.requirements : {};
-  const mergedReqs = { ...baseReqs, ...overrides };
+  const scaleChanged =
+    (overrides.expectedUsers !== undefined && overrides.expectedUsers !== baseReqs.expectedUsers) ||
+    (overrides.dailyRequests !== undefined && overrides.dailyRequests !== baseReqs.dailyRequests);
+  const trafficLeftAtBaseline = !overrides.trafficLevel || overrides.trafficLevel === baseReqs.trafficLevel;
+
+  const mergedReqs = {
+    ...baseReqs,
+    ...overrides,
+    // Re-derive traffic tier when user changes scale metrics without explicitly overriding trafficLevel
+    trafficLevel: scaleChanged && trafficLeftAtBaseline ? '' : (overrides.trafficLevel ?? baseReqs.trafficLevel),
+  };
 
   // 1. Re-analyze requirements
   const normalized = analyzeRequirements(mergedReqs);
+  mergedReqs.trafficLevel = normalized.trafficLevel;
 
   // 2. Re-run deterministic recommendation engine
   const simulatedRecommendations = generateRecommendations(normalized, technologies);
@@ -108,10 +120,19 @@ export const runScenarioSimulation = (project, overrides, technologies) => {
     mergedReqs
   );
 
-  // 4. Run architecture validation on the simulated state
+  // 4. Recompute capacity & cost projection for the simulated workload
+  const simReqsWithNorm = { ...mergedReqs, normalizedRequirements: normalized };
+  const capacity = calculateCapacity(simReqsWithNorm);
+  const costEstimate = calculateCostEstimate(capacity, simulatedRecommendations);
+  const baselineMonthly = project.costEstimate?.scenarios?.expected?.monthlyTotal ??
+    calculateCostEstimate(calculateCapacity(baseReqs), project.recommendations).scenarios.expected.monthlyTotal;
+  const simulatedMonthly = costEstimate.scenarios.expected.monthlyTotal;
+  const costDelta = simulatedMonthly - baselineMonthly;
+
+  // 5. Run architecture validation on the simulated state
   const mockSimulatedProject = {
     ...project.toObject?.() || project,
-    requirements: { ...mergedReqs, normalizedRequirements: normalized },
+    requirements: simReqsWithNorm,
     recommendations: simulatedRecommendations,
   };
   const validation = validateArchitecture(mockSimulatedProject);
@@ -119,7 +140,14 @@ export const runScenarioSimulation = (project, overrides, technologies) => {
   return {
     normalizedRequirements: normalized,
     recommendations: simulatedRecommendations,
-    comparisonToBaseline: comparison,
+    comparisonToBaseline: {
+      ...comparison,
+      baselineMonthlyCost: baselineMonthly,
+      simulatedMonthlyCost: simulatedMonthly,
+      costDelta,
+    },
+    capacity,
+    costEstimate,
     validation,
     simulatedAt: new Date().toISOString(),
   };

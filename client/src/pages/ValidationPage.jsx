@@ -93,8 +93,8 @@ const ValidationPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={project?.projectName}
+        project={project}
         activeStage={8}
-        completedStages={{ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: Boolean(validation) }}
       />
 
       {/* Header */}
@@ -118,11 +118,23 @@ const ValidationPage = () => {
           variant="primary"
           icon={RefreshCw}
           isLoading={validating}
+          disabled={!project?.recommendations}
           onClick={handleRunValidation}
         >
           {validating ? 'Verifying Architecture…' : 'Re-Run Validation'}
         </Button>
       </div>
+
+      {!project?.recommendations && !error && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-amber-300">
+            Generate architecture recommendations first before running deterministic validation rules.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${id}/recommendations`)}>
+            Go to Recommendations
+          </Button>
+        </div>
+      )}
 
       {error && (
         <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-3">

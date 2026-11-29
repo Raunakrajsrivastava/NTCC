@@ -21,6 +21,7 @@ const EditProjectPage = () => {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState(null);
+  const [autoRedesign, setAutoRedesign] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -64,6 +65,7 @@ const EditProjectPage = () => {
       await projectService.updateProject(id, {
         ...formData,
         expectedUsers: formData.expectedUsers ? Number(formData.expectedUsers) : undefined,
+        autoRedesign: Boolean(autoRedesign && formData.description.trim()),
       });
       setSuccess(true);
       setTimeout(() => navigate(`/projects/${id}`), 1000);
@@ -122,6 +124,18 @@ const EditProjectPage = () => {
               <label className={labelClass}>Description</label>
               <textarea name="description" rows="3" value={formData.description} onChange={handleChange} disabled={isSaving}
                 className="w-full bg-slate-950/70 text-slate-100 text-sm rounded-lg border border-slate-800 p-3 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#35D0BA]/20 focus:border-[#35D0BA] resize-none" />
+              {formData.description.trim() && (
+                <label className="mt-2 flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoRedesign}
+                    onChange={(e) => setAutoRedesign(e.target.checked)}
+                    disabled={isSaving}
+                    className="rounded border-slate-700 bg-slate-900 text-[#35D0BA] focus:ring-[#35D0BA]/30"
+                  />
+                  Re-generate architecture (requirements, stack, HLD/LLD &amp; diagrams) from this description
+                </label>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

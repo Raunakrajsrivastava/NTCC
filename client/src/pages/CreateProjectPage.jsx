@@ -20,11 +20,11 @@ const labelClass = 'text-xs font-medium text-slate-300 block mb-1.5';
 const CreateProjectPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const preselectedType = new URLSearchParams(location.search).get('type') || 'Web App';
+  const queryType = new URLSearchParams(location.search).get('type');
   const [formData, setFormData] = useState({
     projectName: '',
     description: '',
-    applicationType: APPLICATION_TYPES.includes(preselectedType) ? preselectedType : 'Web App',
+    applicationType: queryType && APPLICATION_TYPES.includes(queryType) ? queryType : '',
     budget: '',
     expectedUsers: '',
     expectedTraffic: '',
@@ -88,7 +88,11 @@ const CreateProjectPage = () => {
       {success && (
         <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center gap-2.5">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <p className="text-xs text-emerald-300 font-medium">Project created! Redirecting…</p>
+          <p className="text-xs text-emerald-300 font-medium">
+            {formData.description.trim()
+              ? 'Project created & architecture auto-designed! Redirecting…'
+              : 'Project created! Redirecting…'}
+          </p>
         </div>
       )}
 
@@ -112,23 +116,27 @@ const CreateProjectPage = () => {
             />
 
             <div>
-              <label className={labelClass}>Description</label>
+              <label className={labelClass}>Description (Auto-Designs Architecture)</label>
               <textarea
                 name="description"
                 rows="3"
                 value={formData.description}
                 onChange={handleChange}
                 disabled={isLoading}
-                placeholder="Brief description of what this system does…"
+                placeholder="e.g. A global real-time fintech web platform for 500k users with Stripe billing, file uploads, and live analytics…"
                 className="w-full bg-slate-950/70 text-slate-100 text-sm rounded-lg border border-slate-800 p-3 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#35D0BA]/20 focus:border-[#35D0BA] resize-none"
               />
+              <p className="text-[11px] text-slate-500 mt-1">
+                When provided, requirements, tech stack recommendations, HLD/LLD, diagrams, and cost estimates are automatically generated from this description.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>Application Type</label>
                 <select name="applicationType" value={formData.applicationType} onChange={handleChange} disabled={isLoading} className={selectClass}>
-                  {APPLICATION_TYPES.map((t) => <option key={t}>{t}</option>)}
+                  <option value="">— Auto-detect from description —</option>
+                  {APPLICATION_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
               <div>
@@ -166,7 +174,9 @@ const CreateProjectPage = () => {
             <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-800">
               <Button variant="outline" onClick={() => navigate('/projects')} disabled={isLoading}>Cancel</Button>
               <Button type="submit" variant="primary" icon={Sparkles} isLoading={isLoading} disabled={isLoading} id="create-project-submit">
-                {isLoading ? 'Creating…' : 'Create Project'}
+                {isLoading
+                  ? (formData.description.trim() ? 'Designing Architecture…' : 'Creating…')
+                  : (formData.description.trim() ? 'Create & Auto-Design' : 'Create Project')}
               </Button>
             </div>
           </form>

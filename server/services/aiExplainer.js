@@ -41,7 +41,8 @@ const validateResponse = (parsed) => {
 
 // ─── Build structured prompt ──────────────────────────────────────────────
 const buildPrompt = (project) => {
-  const { projectName, requirements, recommendations } = project;
+  const { projectName, description, requirements, recommendations } = project;
+  const projectDesc = (description || requirements?.projectDescription || '').trim();
   const norm = requirements?.normalizedRequirements || {};
   const topRecommendations = recommendations?.recommendations || {};
   const engineReasons = recommendations?.engineReasons || [];
@@ -71,6 +72,7 @@ IMPORTANT CONSTRAINTS:
 
 PROJECT CONTEXT:
 - Project Name: ${projectName}
+- Project Description: ${projectDesc || 'Not specified'}
 - Application Type: ${requirements?.applicationType || 'Not specified'}
 - Traffic Level: ${norm.trafficLevel || 'LOW'}
 - Security Level: ${norm.securityLevel || 'STANDARD'}
@@ -109,13 +111,14 @@ export const buildFallback = (project) => {
   const norm = project.requirements?.normalizedRequirements || {};
   const topRecommendations = project.recommendations?.recommendations || {};
   const engineReasons = project.recommendations?.engineReasons || [];
+  const projectDesc = (project.description || project.requirements?.projectDescription || '').trim();
 
   const topTechs = Object.entries(topRecommendations)
     .map(([cat, d]) => `${cat}: ${d?.recommended?.name || '—'}`)
     .join(', ');
 
   return {
-    architectureSummary: `The deterministic rule engine selected the following stack for ${project.projectName}: ${topTechs}. This stack is scored and validated for ${norm.trafficLevel || 'standard'} traffic, ${norm.securityLevel || 'standard'} security, and a ${norm.budgetTier || 'startup'} budget tier.`,
+    architectureSummary: `The deterministic rule engine selected the following stack for ${project.projectName}${projectDesc ? ` (${projectDesc})` : ''}: ${topTechs}. This stack is scored and validated for ${norm.trafficLevel || 'standard'} traffic, ${norm.securityLevel || 'standard'} security, and a ${norm.budgetTier || 'startup'} budget tier.`,
     technologyExplanation: `The technologies were chosen based on ${engineReasons.length} rule triggers. ${engineReasons.slice(0, 2).join(' ')} The stack balances execution performance, operating cost, and architectural simplicity for the target profile.`,
     alternativeExplanation: 'Alternative technologies listed in the recommendations may be preferred when requirements evolve — e.g., choosing PostgreSQL over MongoDB when strict relational ACID transactions are required, or microservices when independent team deployment is mandated.',
     advantages: [

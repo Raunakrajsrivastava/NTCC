@@ -367,11 +367,15 @@ const ProjectDetailPage = () => {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-slate-200">Architecture Validation</h3>
-                    <p className="text-xs text-slate-500">Categories A–F deterministic rule verification</p>
+                    <p className="text-xs text-slate-500">
+                      {project.validation
+                        ? `Score: ${project.validation.complianceScore}/100 · ${project.validation.validationStatus.replace(/_/g, ' ')}`
+                        : 'Categories A–F deterministic rule verification'}
+                    </p>
                   </div>
                 </div>
                 <Link to={`/projects/${id}/validate`}>
-                  <Button variant="outline" size="sm" icon={ChevronRight}>Open</Button>
+                  <Button variant="outline" size="sm" icon={ChevronRight} disabled={!hasRecs}>Open</Button>
                 </Link>
               </div>
             </Card>
@@ -384,11 +388,15 @@ const ProjectDetailPage = () => {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-slate-200">What-If Simulator</h3>
-                    <p className="text-xs text-slate-500">Branching scenario testing & diffs</p>
+                    <p className="text-xs text-slate-500">
+                      {project.scenarios?.length
+                        ? `${project.scenarios.length} scenario(s) simulated`
+                        : 'Branching scenario testing & diffs'}
+                    </p>
                   </div>
                 </div>
                 <Link to={`/projects/${id}/scenarios`}>
-                  <Button variant="outline" size="sm" icon={ChevronRight}>Simulate</Button>
+                  <Button variant="outline" size="sm" icon={ChevronRight} disabled={!hasRecs}>Simulate</Button>
                 </Link>
               </div>
             </Card>
@@ -401,11 +409,15 @@ const ProjectDetailPage = () => {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-slate-200">Capacity & Cost Planning</h3>
-                    <p className="text-xs text-slate-500">Throughput, Little's Law, and 3-tier run-rate</p>
+                    <p className="text-xs text-slate-500">
+                      {project.costEstimate?.scenarios?.expected?.monthlyTotal
+                        ? `Est. $${project.costEstimate.scenarios.expected.monthlyTotal.toLocaleString()}/mo · ${project.capacity?.metrics?.peakQPS || 0} peak QPS`
+                        : "Throughput, Little's Law, and 3-tier run-rate"}
+                    </p>
                   </div>
                 </div>
                 <Link to={`/projects/${id}/capacity-cost`}>
-                  <Button variant="outline" size="sm" icon={ChevronRight}>View</Button>
+                  <Button variant="outline" size="sm" icon={ChevronRight} disabled={!project.requirements}>View</Button>
                 </Link>
               </div>
             </Card>
@@ -418,11 +430,15 @@ const ProjectDetailPage = () => {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-slate-200">Traceability & ADRs</h3>
-                    <p className="text-xs text-slate-500">FR/NFR matrix & Decision Records</p>
+                    <p className="text-xs text-slate-500">
+                      {project.adrs?.length
+                        ? `${project.traceability?.matrix?.length || 0} matrix rows · ${project.adrs.length} ADRs`
+                        : 'FR/NFR matrix & Decision Records'}
+                    </p>
                   </div>
                 </div>
                 <Link to={`/projects/${id}/traceability`}>
-                  <Button variant="outline" size="sm" icon={ChevronRight}>Manage</Button>
+                  <Button variant="outline" size="sm" icon={ChevronRight} disabled={!project.requirements}>Manage</Button>
                 </Link>
               </div>
             </Card>

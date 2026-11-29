@@ -29,12 +29,24 @@ const DECISION_TOOLS = [
  * Professional engineering workstation stepper for the 8-stage architecture pipeline
  * with integrated access to dedicated decision engines.
  */
-const WorkflowNav = ({ projectId, projectName, activeStage, completedStages = {} }) => {
+const WorkflowNav = ({ projectId, projectName, project = null, activeStage, completedStages = {} }) => {
   const location = useLocation();
+  const resolvedStages = project
+    ? {
+        1: Boolean(project.requirements),
+        2: Boolean(project.recommendations),
+        3: Boolean(project.comparison),
+        4: Boolean(project.aiExplanation),
+        5: Boolean(project.hld),
+        6: Boolean(project.lld),
+        7: Boolean(project.diagrams),
+        8: Boolean(project.report),
+      }
+    : completedStages;
 
   const isStageDone = (stageId, stagePath) => {
-    if (completedStages[stagePath] !== undefined) return Boolean(completedStages[stagePath]);
-    if (completedStages[stageId] !== undefined) return Boolean(completedStages[stageId]);
+    if (resolvedStages[stagePath] !== undefined) return Boolean(resolvedStages[stagePath]);
+    if (resolvedStages[stageId] !== undefined) return Boolean(resolvedStages[stageId]);
     return stageId < activeStage;
   };
 
