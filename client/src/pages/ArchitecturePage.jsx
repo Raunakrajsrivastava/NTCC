@@ -205,11 +205,10 @@ const ArchitecturePage = () => {
             <button
               key={cat.id}
               onClick={() => setActiveTab(cat.name)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer ${
-                isActive
-                  ? 'bg-gradient-to-r from-[#28A899] to-[#35D0BA] text-[#0B0D0F] font-semibold shadow-sm'
-                  : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-slate-800'
-              }`}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer ${isActive
+                ? 'bg-gradient-to-r from-[#28A899] to-[#35D0BA] text-[#0B0D0F] font-semibold shadow-sm'
+                : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-slate-800'
+                }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{cat.name}</span>
