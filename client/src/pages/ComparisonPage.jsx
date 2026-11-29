@@ -40,6 +40,7 @@ const ComparisonPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [project, setProject] = useState(null);
   const [projectName, setProjectName] = useState('');
   const [availablePresets, setAvailablePresets] = useState([]);
   const [selectedPresets, setSelectedPresets] = useState(['mern', 'spring_pg', 'django_pg']);
@@ -56,6 +57,7 @@ const ComparisonPage = () => {
         projectService.getProjectById(id),
         comparisonService.get(id),
       ]);
+      setProject(projRes.project);
       setProjectName(projRes.project.projectName);
       setAvailablePresets(compRes.availablePresets || []);
       if (compRes.comparison) {
@@ -93,6 +95,7 @@ const ComparisonPage = () => {
     try {
       const res = await comparisonService.compare(id, selectedPresets);
       setData(res);
+      setProject((prev) => (prev ? { ...prev, comparison: res.comparison || res } : prev));
     } catch (err) {
       setError(err.message || 'Failed to run comparison.');
     } finally {
@@ -107,8 +110,8 @@ const ComparisonPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={projectName}
+        project={project}
         activeStage={3}
-        completedStages={{ 1: true, 2: true, 3: Boolean(data) }}
       />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">

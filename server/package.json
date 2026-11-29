@@ -6,7 +6,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "seed": "node seed/techSeeder.js",
+    "seed:leetcode": "node seed/seedLeetcodeProject.js",
+    "seed:user": "node seed/createRaviUser.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

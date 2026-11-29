@@ -19,6 +19,7 @@ const LLDPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [project, setProject] = useState(null);
   const [projectName, setProjectName] = useState('');
   const [lld, setLld] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -33,6 +34,7 @@ const LLDPage = () => {
         projectService.getProjectById(id),
         designService.getLLD(id),
       ]);
+      setProject(projRes.project);
       setProjectName(projRes.project.projectName);
       if (lldRes.lld) {
         setLld(lldRes.lld);
@@ -52,6 +54,7 @@ const LLDPage = () => {
     try {
       const res = await designService.generateLLD(id);
       setLld(res.lld);
+      setProject((prev) => (prev ? { ...prev, lld: res.lld } : prev));
     } catch (err) {
       setError(err.message || 'Failed to generate LLD.');
     } finally {
@@ -66,8 +69,8 @@ const LLDPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={projectName}
+        project={project}
         activeStage={6}
-        completedStages={{ 1: true, 2: true, 3: true, 4: true, 5: true, 6: Boolean(lld) }}
       />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
@@ -95,6 +98,17 @@ const LLDPage = () => {
         <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-3">
           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <p className="text-sm text-rose-300">{error}</p>
+        </div>
+      )}
+
+      {!project?.requirements && !error && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-amber-300">
+            Tip: Collect project requirements and stack recommendations first to generate detailed endpoints and database entities.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${id}/requirements`)}>
+            Go to Requirements
+          </Button>
         </div>
       )}
 

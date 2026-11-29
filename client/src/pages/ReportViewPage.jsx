@@ -585,6 +585,7 @@ const ReportViewPage = () => {
   const navigate = useNavigate();
   const printRef = useRef(null);
 
+  const [project, setProject] = useState(null);
   const [projectName, setProjectName] = useState('');
   const [report, setReport] = useState(null);
   const [activeSection, setActiveSection] = useState(1);
@@ -606,6 +607,7 @@ const ReportViewPage = () => {
         projectService.getProjectById(id),
         reportService.get(id),
       ]);
+      setProject(projRes.project);
       setProjectName(projRes.project.projectName);
       if (repRes.report) setReport(repRes.report);
     } catch (err) {
@@ -624,6 +626,7 @@ const ReportViewPage = () => {
     try {
       const res = await reportService.generate(id);
       setReport(res.report);
+      setProject((prev) => (prev ? { ...prev, report: res.report } : prev));
       setActiveSection(1);
       showToast('Architecture report generated successfully!');
     } catch (err) {
@@ -651,11 +654,12 @@ const ReportViewPage = () => {
 
   const handleExportMarkdown = async () => {
     try {
-      const response = await reportService.exportMarkdown(id);
-      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/markdown' }));
+      const data = await reportService.exportMarkdown(id);
+      const blob = data instanceof Blob ? data : new Blob([data?.data ?? data], { type: 'text/markdown;charset=utf-8' });
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `${projectName.replace(/[^a-zA-Z0-9_-]/g, '_')}_architecture_report.md`);
+      link.setAttribute('download', `${(projectName || 'project').replace(/[^a-zA-Z0-9_-]/g, '_')}_architecture_report.md`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -668,12 +672,12 @@ const ReportViewPage = () => {
 
   const handleExportJson = async () => {
     try {
-      const response = await reportService.exportJson(id);
-      const blob = new Blob([JSON.stringify(response.data, null, 2)], { type: 'application/json' });
+      const data = await reportService.exportJson(id);
+      const blob = data instanceof Blob ? data : new Blob([typeof data === 'string' ? data : JSON.stringify(data?.data ?? data, null, 2)], { type: 'application/json;charset=utf-8' });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `${projectName.replace(/[^a-zA-Z0-9_-]/g, '_')}_architecture_spec.json`);
+      link.setAttribute('download', `${(projectName || 'project').replace(/[^a-zA-Z0-9_-]/g, '_')}_architecture_spec.json`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -707,8 +711,8 @@ const ReportViewPage = () => {
         <WorkflowNav
           projectId={id}
           projectName={projectName}
+          project={project}
           activeStage={8}
-          completedStages={{ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: Boolean(report) }}
         />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800 print:hidden">
           <div className="flex items-center gap-3">

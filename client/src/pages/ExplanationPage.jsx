@@ -47,6 +47,7 @@ const ExplanationPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [project, setProject] = useState(null);
   const [projectName, setProjectName] = useState('');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -61,6 +62,7 @@ const ExplanationPage = () => {
         projectService.getProjectById(id),
         aiService.get(id),
       ]);
+      setProject(projRes.project);
       setProjectName(projRes.project.projectName);
       if (aiRes.explanation) {
         setData(aiRes.explanation);
@@ -80,6 +82,7 @@ const ExplanationPage = () => {
     try {
       const res = await aiService.explain(id);
       setData(res.explanation);
+      setProject((prev) => (prev ? { ...prev, aiExplanation: res.explanation } : prev));
     } catch (err) {
       setError(err.message || 'Failed to generate AI explanation.');
     } finally {
@@ -94,8 +97,8 @@ const ExplanationPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={projectName}
+        project={project}
         activeStage={4}
-        completedStages={{ 1: true, 2: true, 3: true, 4: Boolean(data) }}
       />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">

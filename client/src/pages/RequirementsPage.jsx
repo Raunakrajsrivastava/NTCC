@@ -58,6 +58,7 @@ const RequirementsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [project, setProject] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
   const [projectName, setProjectName] = useState('');
   const [loadingProject, setLoadingProject] = useState(true);
@@ -72,6 +73,7 @@ const RequirementsPage = () => {
           projectService.getProjectById(id),
           requirementService.getRequirements(id),
         ]);
+        setProject(projData.project);
         setProjectName(projData.project.projectName);
         if (reqData.requirements) {
           const r = reqData.requirements;
@@ -124,8 +126,8 @@ const RequirementsPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={projectName}
+        project={project}
         activeStage={1}
-        completedStages={{ 1: Boolean(existingReqs) }}
       />
       {/* Header */}
       <div className="flex items-center gap-3">

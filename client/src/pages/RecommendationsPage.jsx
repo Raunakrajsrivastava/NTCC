@@ -201,6 +201,7 @@ const RecommendationsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [project, setProject] = useState(null);
   const [data, setData] = useState(null);
   const [projectName, setProjectName] = useState('');
   const [loading, setLoading] = useState(true);
@@ -226,6 +227,7 @@ const RecommendationsPage = () => {
         projectService.getProjectById(id),
         recommendationService.get(id),
       ]);
+      setProject(projData.project);
       setProjectName(projData.project.projectName);
       if (recData.recommendations) {
         setData(recData);
@@ -252,6 +254,7 @@ const RecommendationsPage = () => {
     try {
       const result = await recommendationService.generate(id, weightsToApply);
       setData(result);
+      setProject((prev) => (prev ? { ...prev, recommendations: result.recommendations || result } : prev));
     } catch (err) {
       setError(err.message || 'Failed to generate recommendations.');
     } finally {
@@ -296,8 +299,8 @@ const RecommendationsPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={projectName}
+        project={project}
         activeStage={2}
-        completedStages={{ 1: true, 2: Boolean(data) }}
       />
 
       {/* Header */}

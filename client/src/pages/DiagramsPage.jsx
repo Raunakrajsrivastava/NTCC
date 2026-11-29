@@ -20,6 +20,7 @@ const DiagramsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [project, setProject] = useState(null);
   const [projectName, setProjectName] = useState('');
   const [diagrams, setDiagrams] = useState(null);
   const [activeTab, setActiveTab] = useState('systemArchitecture');
@@ -35,6 +36,7 @@ const DiagramsPage = () => {
         projectService.getProjectById(id),
         diagramService.get(id),
       ]);
+      setProject(projRes.project);
       setProjectName(projRes.project.projectName);
       if (diagRes.diagrams) {
         setDiagrams(diagRes.diagrams);
@@ -54,6 +56,7 @@ const DiagramsPage = () => {
     try {
       const res = await diagramService.generate(id);
       setDiagrams(res.diagrams);
+      setProject((prev) => (prev ? { ...prev, diagrams: res.diagrams } : prev));
     } catch (err) {
       setError(err.message || 'Failed to generate diagrams.');
     } finally {
@@ -71,8 +74,8 @@ const DiagramsPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={projectName}
+        project={project}
         activeStage={7}
-        completedStages={{ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: Boolean(diagrams) }}
       />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">

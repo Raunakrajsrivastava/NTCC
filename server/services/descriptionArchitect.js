@@ -22,6 +22,7 @@ import {
   generateDefaultADRs,
 } from './traceabilityService.js';
 import { explainArchitecture, buildFallback as buildExplanationFallback } from './aiExplainer.js';
+import { generateFinalReport } from './reportGenerator.js';
 import { logger } from '../utils/logger.js';
 
 const VALID_ENUMS = {
@@ -435,6 +436,13 @@ export const autoDesignProject = async (project, options = {}) => {
     ...explanation,
     generatedAt: new Date().toISOString(),
   };
+
+  // 8. Consolidated 23-Section Architecture Report
+  try {
+    project.report = generateFinalReport(project);
+  } catch (err) {
+    logger.warn(`[DescriptionArchitect] Final report generation skipped: ${err.message}`);
+  }
 
   project.status = 'Architecture Generated';
   logger.info(`[DescriptionArchitect] Full architecture auto-designed for "${project.projectName}" (Gemini: ${usedGemini})`);

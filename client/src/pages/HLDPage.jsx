@@ -12,6 +12,7 @@ const HLDPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [project, setProject] = useState(null);
   const [projectName, setProjectName] = useState('');
   const [hld, setHld] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,6 +27,7 @@ const HLDPage = () => {
         projectService.getProjectById(id),
         designService.getHLD(id),
       ]);
+      setProject(projRes.project);
       setProjectName(projRes.project.projectName);
       if (hldRes.hld) {
         setHld(hldRes.hld);
@@ -45,6 +47,7 @@ const HLDPage = () => {
     try {
       const res = await designService.generateHLD(id);
       setHld(res.hld);
+      setProject((prev) => (prev ? { ...prev, hld: res.hld } : prev));
     } catch (err) {
       setError(err.message || 'Failed to generate HLD.');
     } finally {
@@ -59,8 +62,8 @@ const HLDPage = () => {
       <WorkflowNav
         projectId={id}
         projectName={projectName}
+        project={project}
         activeStage={5}
-        completedStages={{ 1: true, 2: true, 3: true, 4: true, 5: Boolean(hld) }}
       />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
@@ -91,6 +94,17 @@ const HLDPage = () => {
         </div>
       )}
 
+      {!project?.requirements && !error && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-amber-300">
+            Tip: Collect project requirements and stack recommendations first to generate a tailored High-Level Design.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${id}/requirements`)}>
+            Go to Requirements
+          </Button>
+        </div>
+      )}
+
       {!hld && !error && (
         <div className="flex flex-col items-center justify-center py-20 space-y-4 text-center">
           <div className="w-16 h-16 rounded-xl bg-[#35D0BA]/10 border border-[#35D0BA]/20 flex items-center justify-center text-[#35D0BA]">
@@ -116,6 +130,11 @@ const HLDPage = () => {
               <CardTitle className="text-base">System Overview & Pattern</CardTitle>
             </CardHeader>
             <CardContent>
+              {hld.overview?.description && (
+                <p className="text-xs text-slate-400 mb-4 pb-3 border-b border-slate-800 leading-relaxed">
+                  {hld.overview.description}
+                </p>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="p-3 bg-slate-950/60 border border-slate-800 rounded-lg">
                   <span className="text-slate-500 block uppercase tracking-wider text-[10px]">Architectural Pattern</span>
