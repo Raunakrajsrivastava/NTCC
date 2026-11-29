@@ -53,7 +53,7 @@ const Navbar = () => {
       <div className="flex h-14 items-center justify-between px-4 sm:px-6">
         {/* ── Brand ── */}
         <div className="flex items-center gap-4">
-          <RouterLink to="/" className="flex items-center gap-2.5 group">
+          <RouterLink to={isAuthenticated ? '/dashboard' : '/login'} className="flex items-center gap-2.5 group">
             {/* Logo icon */}
             <div className="relative w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center shadow-sm group-hover:border-[#35D0BA]/40 group-hover:shadow-sm group-hover:shadow-[#35D0BA]/10 transition-all duration-200">
               <Cpu className="w-4 h-4 text-[#35D0BA]" />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Outlet, Link } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import { Cpu } from 'lucide-react';
 
 /**
@@ -22,10 +22,10 @@ const AuthLayout = () => {
 
       {/* Centered Auth Container */}
       <div className="relative z-10 w-full max-w-md flex flex-col items-center">
-        {/* Brand Emblem */}
-        <div className="mb-6 text-center">
-          <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shadow-lg shadow-[#35D0BA]/10 group-hover:border-[#35D0BA]/40 transition-all duration-200">
+        {/* Brand Emblem (Static, non-navigating so users cannot bypass sign-in) */}
+        <div className="mb-6 text-center select-none">
+          <div className="inline-flex items-center gap-2.5 cursor-default">
+            <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shadow-lg shadow-[#35D0BA]/10">
               <Cpu className="w-5 h-5 text-[#35D0BA]" />
             </div>
             <div className="text-left">
@@ -37,7 +37,7 @@ const AuthLayout = () => {
                 Architecture Decision Engine
               </p>
             </div>
-          </Link>
+          </div>
         </div>
 
         {/* Page Content (Login / Register Card) */}

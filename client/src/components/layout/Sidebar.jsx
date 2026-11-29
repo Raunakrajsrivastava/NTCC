@@ -10,11 +10,11 @@ const Sidebar = () => {
   const { isAuthenticated } = useAuth();
 
   const navItems = [
-    { name: 'Home',         path: '/',            icon: Home,          public: true },
+    { name: 'Home',         path: '/',            icon: Home,          public: false },
     { name: 'Dashboard',    path: '/dashboard',   icon: LayoutDashboard, public: false },
     { name: 'Projects',     path: '/projects',    icon: FolderKanban,  public: false },
     { name: 'Reports Hub',  path: '/reports',     icon: FileSpreadsheet, public: false },
-    { name: 'Technologies', path: '/technologies',icon: Database,       public: true },
+    { name: 'Technologies', path: '/technologies',icon: Database,       public: false },
   ];
 
   const visibleItems = navItems.filter((i) => i.public || isAuthenticated);

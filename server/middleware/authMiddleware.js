@@ -40,3 +40,11 @@ export const protect = async (req, res, next) => {
     next(err);
   }
 };
+
+export const adminOnly = (req, res, next) => {
+  if (req.user && (req.user.role === 'admin' || !req.user.role)) {
+    return next();
+  }
+  res.status(403);
+  throw new Error('Access denied. Administrator privileges required.');
+};

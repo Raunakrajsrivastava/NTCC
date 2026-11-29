@@ -59,9 +59,8 @@ function App() {
 
             {/* ── Application Layout (Top Navbar & Sidebar) ────────────────── */}
             <Route path="/" element={<Layout />}>
-              {/* ── Public routes ─────────────────────────────────────────── */}
-              <Route index element={<LandingPage />} />
-              <Route path="technologies" element={<TechnologiesPage />} />
+              <Route index element={<ProtectedRoute><LandingPage /></ProtectedRoute>} />
+              <Route path="technologies" element={<ProtectedRoute><TechnologiesPage /></ProtectedRoute>} />
 
               {/* ── Protected routes ──────────────────────────────────────── */}
               <Route path="dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
