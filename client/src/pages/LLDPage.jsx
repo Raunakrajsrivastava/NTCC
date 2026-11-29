@@ -168,7 +168,7 @@ const LLDPage = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {lld.databaseEntities?.map((entity) => (
+              {(lld.databaseEntities || lld.entities)?.map((entity) => (
                 <div key={entity.name} className="border border-slate-800 rounded-xl p-4 bg-slate-950/50">
                   <div className="flex items-center justify-between mb-3">
                     <span className="font-bold text-sm text-slate-200">{entity.name}</span>
@@ -198,6 +198,53 @@ const LLDPage = () => {
               ))}
             </CardContent>
           </Card>
+
+          {/* Controller & Service Interfaces */}
+          {(lld.controllerInterfaces?.length > 0) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Cpu className="w-4 h-4 text-emerald-400" /> Controller & Worker Interfaces
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {lld.controllerInterfaces.map((ci, i) => (
+                    <div key={i} className="p-3 bg-slate-950/60 border border-slate-800 rounded-lg space-y-1">
+                      <span className="text-xs font-mono font-bold text-[#35D0BA]">{ci.name}</span>
+                      <p className="text-xs text-slate-400 leading-relaxed">{ci.duties || ci.description}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Entity Relationships */}
+          {((lld.entityRelationships || lld.relationships)?.length > 0) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-sky-400" /> Entity Relationships & Cardinality
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  {(lld.entityRelationships || lld.relationships).map((rel, i) => (
+                    <div key={i} className="p-3 bg-slate-950/60 border border-slate-800 rounded-lg">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-mono text-slate-200 font-semibold">{rel.source} ➔ {rel.target}</span>
+                        <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/30">
+                          {rel.relationship}
+                        </span>
+                      </div>
+                      <p className="text-slate-400 text-[11px] leading-relaxed">{rel.description}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Authentication Sequence */}
           <Card>

@@ -1,35 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, LogIn, AlertCircle } from 'lucide-react';
+import { Mail, Lock, LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardDescription, CardContent } from '../components/common/Card';
-import Input from '../components/common/Input';
 import Button from '../components/common/Button';
 import { useAuth } from '../hooks/useAuth.js';
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
 
   const [formData, setFormData] = useState({ email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  // Redirect to original destination after login
+  // Redirect destination after login
   const from = location.state?.from?.pathname || '/dashboard';
+
+  // If already authenticated, redirect straight to dashboard
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(from, { replace: true });
+    }
+  }, [isAuthenticated, navigate, from]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (error) setError(''); // clear error on typing
+    if (error) setError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.email.trim() || !formData.password) {
+      setError('Please provide both email and password.');
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 
     try {
-      await login(formData.email, formData.password);
+      await login(formData.email.trim(), formData.password);
       navigate(from, { replace: true });
     } catch (err) {
       setError(err.message || 'Invalid email or password.');
@@ -39,85 +51,102 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto py-12">
-      <Card>
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl">Welcome Back</CardTitle>
-          <CardDescription>Sign in to your Architecture Advisor account</CardDescription>
-        </CardHeader>
+    <Card className="w-full shadow-2xl border-slate-800 bg-slate-900/90 backdrop-blur-xl">
+      <CardHeader className="text-center pb-4">
+        <CardTitle className="text-xl font-bold text-slate-100">Welcome Back</CardTitle>
+        <CardDescription className="text-xs text-slate-400 mt-1">
+          Sign in to your Architecture Advisor account
+        </CardDescription>
+      </CardHeader>
 
-        <CardContent>
-          {error && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-start gap-2.5 mb-4">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <p className="text-xs text-rose-300 font-medium">{error}</p>
-            </div>
-          )}
+      <CardContent className="space-y-4">
+        {error && (
+          <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <p className="text-xs text-rose-300 font-medium">{error}</p>
+          </div>
+        )}
 
-          {/* Quick Demo Credentials Autofill Banner */}
-          <div className="p-3 bg-[#35D0BA]/10 border border-[#35D0BA]/20 rounded-xl flex items-center justify-between text-xs mb-4">
-            <div>
-              <p className="text-[#35D0BA] font-semibold text-[11px] uppercase tracking-wider">Demo Credentials</p>
-              <p className="text-slate-300 font-mono text-[11px] mt-0.5">ravi@example.com · password123</p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Email Field */}
+          <div className="flex flex-col space-y-1.5 w-full">
+            <label htmlFor="login-email" className="text-xs font-medium text-slate-300 flex items-center justify-between">
+              <span>Email Address <span className="text-rose-400">*</span></span>
+            </label>
+            <div className="relative flex items-center">
+              <div className="absolute left-3 text-slate-400 pointer-events-none">
+                <Mail className="w-4 h-4" />
+              </div>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="name@company.com"
+                disabled={isLoading}
+                required
+                autoComplete="email"
+                className="w-full bg-slate-950/80 text-slate-100 text-sm rounded-lg border border-slate-800 focus:border-[#35D0BA] focus:ring-2 focus:ring-[#35D0BA]/20 pl-9 pr-3 py-2 transition-all placeholder:text-slate-500 disabled:opacity-50"
+              />
             </div>
-            <button
-              type="button"
-              onClick={() => setFormData({ email: 'ravi@example.com', password: 'password123' })}
-              className="px-2.5 py-1 bg-[#35D0BA]/20 hover:bg-[#35D0BA]/30 text-[#35D0BA] rounded-lg text-xs font-medium transition-colors"
-            >
-              Auto Fill
-            </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label="Email Address"
-              name="email"
-              type="email"
-              placeholder="developer@company.com"
-              icon={Mail}
-              value={formData.email}
-              onChange={handleChange}
-              required
-              disabled={isLoading}
-              id="login-email"
-            />
-
-            <Input
-              label="Password"
-              name="password"
-              type="password"
-              placeholder="••••••••"
-              icon={Lock}
-              value={formData.password}
-              onChange={handleChange}
-              required
-              disabled={isLoading}
-              id="login-password"
-            />
-
-            <Button
-              type="submit"
-              variant="primary"
-              icon={LogIn}
-              className="w-full"
-              isLoading={isLoading}
-              disabled={isLoading}
-              id="login-submit"
-            >
-              {isLoading ? 'Signing In...' : 'Sign In'}
-            </Button>
-          </form>
-
-          <div className="mt-6 text-center text-xs text-slate-400">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-[#35D0BA] hover:text-[#36BFC7] font-medium">
-              Register here
-            </Link>
+          {/* Password Field */}
+          <div className="flex flex-col space-y-1.5 w-full">
+            <label htmlFor="login-password" className="text-xs font-medium text-slate-300 flex items-center justify-between">
+              <span>Password <span className="text-rose-400">*</span></span>
+            </label>
+            <div className="relative flex items-center">
+              <div className="absolute left-3 text-slate-400 pointer-events-none">
+                <Lock className="w-4 h-4" />
+              </div>
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="••••••••"
+                disabled={isLoading}
+                required
+                autoComplete="current-password"
+                className="w-full bg-slate-950/80 text-slate-100 text-sm rounded-lg border border-slate-800 focus:border-[#35D0BA] focus:ring-2 focus:ring-[#35D0BA]/20 pl-9 pr-10 py-2 transition-all placeholder:text-slate-500 disabled:opacity-50"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 text-slate-400 hover:text-slate-200 focus:outline-none transition-colors"
+                title={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+
+          {/* Sign In Submit Button */}
+          <Button
+            type="submit"
+            variant="primary"
+            icon={LogIn}
+            className="w-full mt-2"
+            isLoading={isLoading}
+            disabled={isLoading}
+            id="login-submit"
+          >
+            {isLoading ? 'Signing In...' : 'Sign In'}
+          </Button>
+        </form>
+
+        {/* Register Navigation Link */}
+        <div className="pt-2 text-center text-xs text-slate-400 border-t border-slate-800/80">
+          Don't have an account?{' '}
+          <Link to="/register" className="text-[#35D0BA] hover:text-[#36BFC7] font-semibold transition-colors">
+            Register here
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

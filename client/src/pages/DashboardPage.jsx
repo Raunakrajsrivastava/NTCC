@@ -182,47 +182,50 @@ const DashboardPage = () => {
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {projects.slice(0, 4).map((proj) => (
-              <div
-                key={proj._id}
-                onClick={() => navigate(`/projects/${proj._id}`)}
-                className="p-5 bg-slate-900/90 border border-slate-800 hover:border-[#35D0BA]/40 rounded-xl transition-all duration-200 cursor-pointer group flex flex-col justify-between space-y-4"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${STATUS_BADGES[proj.status] || STATUS_BADGES['Draft']}`}>
-                      {proj.status}
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-mono">
-                      {proj.applicationType || 'Web App'}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-semibold text-slate-100 group-hover:text-[#35D0BA] transition-colors line-clamp-1">
-                    {proj.projectName}
-                  </h3>
-                  <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 leading-relaxed">
-                    {proj.description || 'No description provided.'}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3 text-slate-500 text-[11px]">
-                    <span className="flex items-center gap-1 font-mono">
-                      <Clock className="w-3 h-3" />
-                      {new Date(proj.createdAt).toLocaleDateString()}
-                    </span>
-                    {proj.expectedTraffic && (
-                      <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
-                        {proj.expectedTraffic} Traffic
+            {projects.slice(0, 4).map((proj) => {
+              const id = proj.projectId || proj._id;
+              return (
+                <div
+                  key={id}
+                  onClick={() => navigate(`/projects/${id}`)}
+                  className="p-5 bg-slate-900/90 border border-slate-800 hover:border-[#35D0BA]/40 rounded-xl transition-all duration-200 cursor-pointer group flex flex-col justify-between space-y-4"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${STATUS_BADGES[proj.status] || STATUS_BADGES['Draft']}`}>
+                        {proj.status}
                       </span>
-                    )}
+                      <span className="text-[10px] text-slate-500 font-mono">
+                        {proj.applicationType || 'Web App'}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-semibold text-slate-100 group-hover:text-[#35D0BA] transition-colors line-clamp-1">
+                      {proj.projectName}
+                    </h3>
+                    <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 leading-relaxed">
+                      {proj.description || 'No description provided.'}
+                    </p>
                   </div>
-                  <span className="text-[#35D0BA] text-xs font-medium flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                    Enter <ArrowRight className="w-3 h-3" />
-                  </span>
+
+                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-3 text-slate-500 text-[11px]">
+                      <span className="flex items-center gap-1 font-mono">
+                        <Clock className="w-3 h-3" />
+                        {new Date(proj.createdAt).toLocaleDateString()}
+                      </span>
+                      {proj.expectedTraffic && (
+                        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                          {proj.expectedTraffic} Traffic
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[#35D0BA] text-xs font-medium flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      Enter <ArrowRight className="w-3 h-3" />
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

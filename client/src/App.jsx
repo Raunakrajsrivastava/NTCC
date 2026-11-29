@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import Layout from './components/layout/Layout';
+import AuthLayout from './components/layout/AuthLayout';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 
 // Public pages
@@ -50,11 +51,16 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            {/* ── Standalone Authentication Layout (Zero clutter: no sidebar, no navbar) ── */}
+            <Route element={<AuthLayout />}>
+              <Route path="login" element={<LoginPage />} />
+              <Route path="register" element={<RegisterPage />} />
+            </Route>
+
+            {/* ── Application Layout (Top Navbar & Sidebar) ────────────────── */}
             <Route path="/" element={<Layout />}>
               {/* ── Public routes ─────────────────────────────────────────── */}
               <Route index element={<LandingPage />} />
-              <Route path="login" element={<LoginPage />} />
-              <Route path="register" element={<RegisterPage />} />
               <Route path="technologies" element={<TechnologiesPage />} />
 
               {/* ── Protected routes ──────────────────────────────────────── */}

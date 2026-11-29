@@ -12,6 +12,14 @@ import { generateHLD } from '../services/hldGenerator.js';
 import { generateLLD } from '../services/lldGenerator.js';
 import { generateDiagrams } from '../services/diagramGenerator.js';
 import { generateFinalReport } from '../services/reportGenerator.js';
+import { calculateCapacity, calculateCostEstimate } from '../services/capacityCostService.js';
+import { validateArchitecture } from '../services/architectureValidator.js';
+import {
+  extractRequirementsWithIDs,
+  buildTraceabilityMatrix,
+  generateDefaultADRs,
+} from '../services/traceabilityService.js';
+import { simulateScenario } from '../services/scenarioSimulator.js';
 import { logger } from '../utils/logger.js';
 
 dotenv.config();
@@ -115,7 +123,7 @@ async function seedLeetCodeProject() {
   console.log('7. Generating Low-Level Design (LLD)...');
   const lld = generateLLD(projectData);
   // Inject domain-accurate LeetCode entities
-  lld.entities = [
+  const leetCodeEntities = [
     {
       name: 'User',
       tableName: 'users',
@@ -180,12 +188,17 @@ async function seedLeetCodeProject() {
     },
   ];
 
-  lld.relationships = [
+  lld.databaseEntities = leetCodeEntities;
+  lld.entities = leetCodeEntities;
+
+  const leetCodeRelationships = [
     { source: 'User', target: 'Submission', relationship: '1:N', description: 'A user makes multiple problem code submissions over time.' },
     { source: 'Problem', target: 'Submission', relationship: '1:N', description: 'A problem receives submissions from thousands of concurrent users.' },
     { source: 'Problem', target: 'TestCase', relationship: '1:N', description: 'Each problem contains sample and hidden test cases for judge verification.' },
     { source: 'Contest', target: 'Problem', relationship: 'N:M', description: 'Contests feature 4 curated algorithmic problems of varying difficulty.' },
   ];
+  lld.relationships = leetCodeRelationships;
+  lld.entityRelationships = leetCodeRelationships;
 
   lld.apiEndpoints = [
     { method: 'GET', path: '/api/v1/problems', description: 'List problems with difficulty, tags, and acceptance rate', access: 'Public' },
@@ -274,20 +287,66 @@ async function seedLeetCodeProject() {
 
   projectData.diagrams = diagrams;
 
-  console.log('9. Generating Master 23-Section Report...');
+  console.log('9. Computing Capacity & Cost Models...');
+  projectData.capacity = calculateCapacity(projectData.requirements);
+  projectData.costEstimate = calculateCostEstimate(projectData.capacity, projectData.recommendations);
+
+  console.log('10. Running Architecture Validation...');
+  projectData.validation = validateArchitecture(projectData);
+
+  console.log('11. Mapping Traceability Matrix & ADRs...');
+  const { functional, nonFunctional } = extractRequirementsWithIDs(projectData);
+  projectData.traceability = {
+    functional,
+    nonFunctional,
+    matrix: buildTraceabilityMatrix(projectData, { functional, nonFunctional }),
+    generatedAt: new Date().toISOString(),
+  };
+  projectData.adrs = generateDefaultADRs(projectData, { functional, nonFunctional });
+
+  console.log('12. Simulating Stress Scenario...');
+  projectData.scenarios = [
+    simulateScenario(projectData, {
+      scenarioName: '10x Traffic Surge (Weekly Contest Peak)',
+      trafficMultiplier: 10,
+      dataVolumeMultiplier: 2,
+    })
+  ];
+
+  console.log('13. Generating Master 23-Section Report...');
   const report = generateFinalReport(projectData);
   projectData.report = report;
 
-  console.log('10. Saving to MongoDB...');
-  const newProject = new Project(projectData);
-  await newProject.save();
+  console.log('14. Saving to MongoDB for all active users...');
+  const allUsers = await User.find({});
+  for (const u of allUsers) {
+    // Delete existing LeetCode projects for this user
+    await Project.deleteMany({
+      userId: u._id,
+      projectName: { $regex: /LeetCode/i },
+    });
 
-  console.log(`\n SUCCESS: LeetCode project created successfully!`);
-  console.log(`Project ID: ${newProject._id}`);
-  console.log(`Project Name: ${newProject.projectName}`);
-  console.log(`Total Report Sections: ${Object.keys(report.sections).length}`);
-  console.log(`You can now log in as ${user.email} and view the project!`);
+    const userProject = new Project({
+      ...projectData,
+      userId: u._id,
+    });
+    await userProject.save();
+    console.log(` ✅ Seeded for user ${u.email} (Project ID: ${userProject._id})`);
+  }
 
+  // Also update any orphaned LeetCode project IDs (such as 6acfa454dd8b39d24bb43263) so old URLs continue to work
+  const orphanedLeetcode = await Project.find({
+    projectName: { $regex: /LeetCode/i },
+    userId: { $nin: allUsers.map((u) => u._id) },
+  });
+  for (const op of orphanedLeetcode) {
+    op.userId = user._id;
+    Object.assign(op, projectData, { userId: user._id });
+    await op.save();
+    console.log(` 🔄 Reassigned orphaned LeetCode project ${op._id} to ${user.email}`);
+  }
+
+  console.log(`\n🎉 SUCCESS: LeetCode benchmark project fully seeded with all 11 sub-documents!`);
   process.exit(0);
 }
 
