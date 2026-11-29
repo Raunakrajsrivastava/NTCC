@@ -15,18 +15,16 @@ import { projectService } from '../services/projectService.js';
 const AccordionItem = ({ icon: Icon, title, children, defaultOpen = false, isWarning = false }) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className={`rounded-xl border transition-all duration-200 ${
-      isWarning ? 'bg-amber-500/5 border-amber-500/20' : 'bg-slate-900/60 border-slate-800'
-    }`}>
+    <div className={`rounded-xl border transition-all duration-200 ${isWarning ? 'bg-amber-500/5 border-amber-500/20' : 'bg-slate-900/60 border-slate-800'
+      }`}>
       <button
         type="button"
         className="w-full p-4 flex items-center justify-between text-left cursor-pointer"
         onClick={() => setOpen((o) => !o)}
       >
         <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-            isWarning ? 'bg-amber-500/10 text-amber-400' : 'bg-[#35D0BA]/10 text-[#35D0BA]'
-          }`}>
+          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isWarning ? 'bg-amber-500/10 text-amber-400' : 'bg-[#35D0BA]/10 text-[#35D0BA]'
+            }`}>
             <Icon className="w-4 h-4" />
           </div>
           <span className="font-semibold text-sm text-slate-100">{title}</span>

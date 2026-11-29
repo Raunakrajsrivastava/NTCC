@@ -115,11 +115,10 @@ const DiagramsPage = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`p-3 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between ${
-                isActive
-                  ? 'bg-[#35D0BA]/10 border-[#35D0BA]/35 text-slate-100 shadow-sm'
-                  : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
-              }`}
+              className={`p-3 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between ${isActive
+                ? 'bg-[#35D0BA]/10 border-[#35D0BA]/35 text-slate-100 shadow-sm'
+                : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
+                }`}
             >
               <div className="flex items-center gap-2 mb-1">
                 <Icon className={`w-4 h-4 ${isActive ? 'text-[#35D0BA]' : 'text-slate-500'}`} />

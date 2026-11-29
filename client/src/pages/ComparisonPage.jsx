@@ -24,11 +24,10 @@ const CriteriaBar = ({ label, score, max = 10, isWinner }) => {
       </div>
       <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${
-            isWinner
-              ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-              : 'bg-gradient-to-r from-[#28A899] to-[#35D0BA]'
-          }`}
+          className={`h-full rounded-full transition-all duration-500 ${isWinner
+            ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+            : 'bg-gradient-to-r from-[#28A899] to-[#35D0BA]'
+            }`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -158,11 +157,10 @@ const ComparisonPage = () => {
                   key={preset.id}
                   type="button"
                   onClick={() => togglePreset(preset.id)}
-                  className={`p-3.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between ${
-                    isSelected
-                      ? 'bg-[#35D0BA]/10 border-[#35D0BA]/35 text-slate-100'
-                      : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
-                  }`}
+                  className={`p-3.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between ${isSelected
+                    ? 'bg-[#35D0BA]/10 border-[#35D0BA]/35 text-slate-100'
+                    : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1">
@@ -222,9 +220,8 @@ const ComparisonPage = () => {
               return (
                 <Card
                   key={res.presetId}
-                  className={`flex flex-col justify-between ${
-                    isWinner ? 'border-[#35D0BA]/40 bg-slate-900/90' : 'bg-slate-900/70'
-                  }`}
+                  className={`flex flex-col justify-between ${isWinner ? 'border-[#35D0BA]/40 bg-slate-900/90' : 'bg-slate-900/70'
+                    }`}
                 >
                   <div className="space-y-4">
                     {/* Header */}
